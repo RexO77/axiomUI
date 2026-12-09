@@ -146,9 +146,9 @@ Before showing anyone, run the eleven checks in `references/finish.md` (crops, d
 
 ## Companion skills
 
-These public skills do one job in this genre better than this playbook can. Use one if it is installed. If it is not, tell the person what it would do here and its install command, and install it only once they agree.
+These public skills do one job in this genre better than this playbook can. Use one if it is installed. If it is not, tell the person what it would do here, what it brings along, and its install command, and install it only once they agree.
 
-- `stageshow` by Benji Taylor: A hero demo, a feature-card still, a cursor walkthrough or a bento of product tiles, in a React project. Install: `npx skills add benjitaylor/skills --skill stageshow`
+- `stageshow` by Benji Taylor: A hero demo, a feature-card still, a cursor walkthrough or a bento of product tiles, in a React project. Install: `npx skills add benjitaylor/skills --skill stageshow` Brings along: A playground and filming scripts that need npm install inside the skill folder (Node 20.19 or later).
 - `filming-software` by Julien Thibeaut: A launch video or feature film for a marketing page. Install: `npx skills add ibelick/skills --skill filming-software`
 - `interrupt-ui` by Emil Kowalski: The motion pass after a build, for menus, sheets, toasts and toggles. Ask it with the target and the job in one message. Install: `npx skills add emilkowalski/skills --skill interrupt-ui`
 - `gestures` by Emil Kowalski: A drawer, swipe to dismiss, a reorderable list or a carousel with momentum. Install: `npx skills add emilkowalski/skills --skill gestures`
@@ -157,7 +157,7 @@ These public skills do one job in this genre better than this playbook can. Use 
 - `prototype` by Emil Kowalski: The person wants to compare treatments of one component before committing to it. Install: `npx skills add emilkowalski/skills --skill prototype`
 - `learn-taste` by Emil Kowalski: The end of a direction session, so the corrections the person made become part of DESIGN.md. Install: `npx skills add emilkowalski/skills --skill learn-taste`
 - `better-writing` by Jakub Krehel: Copy is the weakest part of the surface. Install: `npx skills add jakubkrehel/skills --skill better-writing`
-- `viewport-audit` by Jakub Krehel: A responsive pass across many breakpoints on a running app. Install: `npx skills add jakubkrehel/skills --skill viewport-audit`
+- `viewport-audit` by Jakub Krehel: A responsive pass across many breakpoints on a running app. Install: `npx skills add jakubkrehel/skills --skill viewport-audit` Brings along: Screenshots saved to the desktop.
 - `vercel-react-view-transitions` by Vercel: Route changes, shared elements or directional navigation in React 19.3 or later, or Next.js. Install: `npx skills add vercel-labs/agent-skills --skill vercel-react-view-transitions`
 - `shadcn` by the shadcn/ui project: The project has a components.json. Install: `npx skills add shadcn-ui/ui --skill shadcn`
 

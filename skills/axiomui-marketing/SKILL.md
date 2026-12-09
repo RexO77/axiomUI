@@ -15,7 +15,7 @@ A marketing page has one job: help a first-time visitor decide. Show what only t
 
 ## The market now
 
-- Category words have converged. Headlines built on the year’s word (agentic, AI-powered, all-in-one, platform) pass the swap test for every competitor, which means they fail it. The pages that stand apart lead with a claim only they could make.
+- Category words have converged. A headline built on the year’s word (agentic, AI-powered, all-in-one, platform) fits every competitor, so it fails the swap test. Lead with a claim only this product could make.
 - Warm serifs on cream have spread from AI brands into developer tools and fintech. A serif no longer sets an AI product apart; it is the expected look.
 - Near-black with one accent is still the developer-tool default. Copies center a screenshot in a glowing card; the originals run flat and let the product window run off the fold.
 - Button height follows the audience: 28–40px for engineers, 44–54px for consumer and enterprise buyers.
@@ -61,7 +61,7 @@ Values: a neutral grotesk plus a mono carrying 15–25% of the text (Geist and G
 
 Signature: mono as a voice for labels, units and the install command; numbers with units on the first screen, each checkable; one real command with a copy button that works.
 
-Faked: a terminal running a command that does not exist; green-on-black hacker styling for a tool whose buyers never see code; mono on long paragraphs; invented “10x faster” benchmarks with no method; a background grid nothing aligns to.
+Faked: a terminal running a command that does not exist; hacker green-on-black for buyers who never see code; mono on long paragraphs; “10x faster” with no method; a grid nothing aligns to.
 
 ## Warm editorial
 
@@ -95,9 +95,9 @@ Faked: emoji as icons and illustration; stock illustrations in several styles; a
 
 ## Institutional proof
 
-Fits a buying committee (economic buyer, IT, security, finance) where careers ride on the purchase. Study Stripe (a two-color light-weight headline, a logo row under the hero, one ambient brand motion), Rippling (a demo button attached to an email field, ratings under the form), Retool (section headings that are customer outcomes with numbers), Ramp (live counters that roll only the digits that change).
+Fits a buying committee (economic buyer, IT, security, finance) where careers ride on the purchase. Study Stripe (a two-color light headline, a logo row under the hero, one ambient motion), Rippling (a demo button attached to an email field), Retool (headings that are customer outcomes with numbers), Ramp (counters that roll only the digits that change).
 
-Values: one versatile grotesk with a light display weight (Inter Display, Geist, Instrument Sans); body 16px, intro 18–20px; scale 1.2 with a 48–64px hero, smaller than other languages because there is more to say; CTAs 44–48px; radius 4–8px; soft layered shadows on product cards, 1px borders on comparison tables; white or navy base, one accent on CTAs and key words, slate body text; product composites, monochrome customer logos at equal optical size, diagrams of how money or data flows; one ambient motion, otherwise 200–300ms ease-out, counters in tabular figures.
+Values: one grotesk with a light display weight (Inter Display, Geist, Instrument Sans); body 16px, intro 18–20px; scale 1.2 with a 48–64px hero, smaller because there is more to say; CTAs 44–48px; radius 4–8px; soft shadows on product cards, 1px borders on comparison tables; white or navy base, one accent on CTAs and key words; product composites, monochrome logos at equal optical size, diagrams of how money or data flows; one ambient motion, otherwise 200–300ms ease-out, counters in tabular figures.
 
 Signature: six to eight real customer logos under the hero; outcome headings with numbers; a specific security and compliance section; self-serve and sales paths side by side, the sales path never hidden.
 
@@ -143,9 +143,9 @@ Before showing anyone, run the eleven checks in `references/finish.md` (crops, d
 
 ## Companion skills
 
-These public skills do one job in this genre better than this playbook can. Use one if it is installed. If it is not, tell the person what it would do here and its install command, and install it only once they agree.
+These public skills do one job in this genre better than this playbook can. Use one if it is installed. If it is not, tell the person what it would do here, what it brings along, and its install command, and install it only once they agree.
 
-- `stageshow` by Benji Taylor: A hero demo, a feature-card still, a cursor walkthrough or a bento of product tiles, in a React project. Install: `npx skills add benjitaylor/skills --skill stageshow`
+- `stageshow` by Benji Taylor: A hero demo, a feature-card still, a cursor walkthrough or a bento of product tiles, in a React project. Install: `npx skills add benjitaylor/skills --skill stageshow` Brings along: A playground and filming scripts that need npm install inside the skill folder (Node 20.19 or later).
 - `extract-taste` by Julien Thibeaut: The person says to make it feel like a named reference, and the direction needs that reference measured instead of guessed. Install: `npx skills add ibelick/skills --skill extract-taste`
 - `filming-software` by Julien Thibeaut: A launch video or feature film for a marketing page. Install: `npx skills add ibelick/skills --skill filming-software`
 - `link-previews` by Josh Puckett: Launching or redesigning a public site that has no per-page share images. Install: `npx skills add joshpuckett/skills --skill link-previews`
@@ -153,7 +153,7 @@ These public skills do one job in this genre better than this playbook can. Use 
 - `fix-layout-shift` by Emil Kowalski: Font swaps, images without dimensions, numbers that change width, or any visible jump while a page loads. Install: `npx skills add emilkowalski/skills --skill fix-layout-shift`
 - `prototype` by Emil Kowalski: The person wants to compare treatments of one component before committing to it. Install: `npx skills add emilkowalski/skills --skill prototype`
 - `learn-taste` by Emil Kowalski: The end of a direction session, so the corrections the person made become part of DESIGN.md. Install: `npx skills add emilkowalski/skills --skill learn-taste`
-- `viewport-audit` by Jakub Krehel: A responsive pass across many breakpoints on a running app. Install: `npx skills add jakubkrehel/skills --skill viewport-audit`
+- `viewport-audit` by Jakub Krehel: A responsive pass across many breakpoints on a running app. Install: `npx skills add jakubkrehel/skills --skill viewport-audit` Brings along: Screenshots saved to the desktop.
 - `core-web-vitals` by Addy Osmani: A page fails Core Web Vitals, or a heavy hero or motion layer needs a performance check before launch. Install: `npx skills add addyosmani/web-quality-skills --skill core-web-vitals`
 
 ## Rules cited

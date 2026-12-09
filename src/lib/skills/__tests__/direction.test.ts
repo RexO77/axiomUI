@@ -97,4 +97,18 @@ describe("direction skills", () => {
       expect(tree.get(`skills/axiomui-${genre.id}/SKILL.md`), genre.id).toContain("install it only once they agree");
     }
   });
+
+  // What an install adds beyond instructions (a playground to npm install,
+  // screenshots written outside the project) must be said before the person agrees,
+  // in the standalone genre skills as much as in the router.
+  it("discloses what each companion brings along wherever it is offered", () => {
+    for (const companion of companions.filter((candidate) => candidate.bringsAlong)) {
+      expect(tree.get("skills/axiomui-direction/references/companions.md"), companion.skill).toContain(`Brings along: ${companion.bringsAlong}`);
+      for (const genre of companion.genres) {
+        const skill = tree.get(`skills/axiomui-${genre}/SKILL.md`)!;
+        expect(skill, `${genre} ${companion.skill}`).toContain(`Brings along: ${companion.bringsAlong}`);
+        expect(skill, genre).toContain("what it brings along");
+      }
+    }
+  });
 });

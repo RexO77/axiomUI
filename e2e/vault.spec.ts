@@ -60,6 +60,31 @@ test.describe("Back and Forward across the Vault", () => {
     await expect(page.locator(sel.tile(id))).toBeInViewport();
   });
 
+  test("wall → a scrolled rule → Vault row → Back keeps the rule's place, and Esc still goes back to the wall", async ({ page }) => {
+    // Narrow enough that the rule reads in the sheet rather than a docked panel, so the sheet scrolls.
+    await page.setViewportSize({ width: 900, height: 600 });
+    await openCatalog(page, wallUrl());
+    const id = railIds[20];
+    await page.locator(sel.tile(id)).click();
+    await awaitUrl(page, ruleUrl(id));
+    await expect(page.locator(sel.ruleTitle)).toBeVisible();
+    const sheet = page.locator(sel.sheet);
+    await sheet.evaluate((el) => { el.scrollTop = 600; el.dispatchEvent(new Event("scroll")); });
+    const before = await sheet.evaluate((el) => el.scrollTop);
+    expect(before).toBeGreaterThan(200);
+    await page.locator(vaultRow).click();
+    await awaitVault(page);
+    await page.goBack();
+    await awaitUrl(page, ruleUrl(id));
+    await expect(page.locator(".shell")).toHaveAttribute("data-view", "rule");
+    await expect.poll(() => sheet.evaluate((el) => el.scrollTop)).toBe(before);
+    // The rule entry kept its depth, so Esc goes back to the wall entry below instead of replacing the rule.
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".shell")).toHaveAttribute("data-view", "gallery");
+    await page.goForward();
+    await awaitUrl(page, ruleUrl(id));
+  });
+
   test("a direct load of an entry → logo lands on the wall, and Back returns to the entry", async ({ page }) => {
     const url = entryHref(BOOK);
     await page.goto(url);

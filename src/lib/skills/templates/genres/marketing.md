@@ -4,7 +4,7 @@ A marketing page has one job: help a first-time visitor decide. Show what only t
 
 ## The market now
 
-- Category words have converged. Headlines built on the year’s word (agentic, AI-powered, all-in-one, platform) pass the swap test for every competitor, which means they fail it. The pages that stand apart lead with a claim only they could make.
+- Category words have converged. A headline built on the year’s word (agentic, AI-powered, all-in-one, platform) fits every competitor, so it fails the swap test. Lead with a claim only this product could make.
 - Warm serifs on cream have spread from AI brands into developer tools and fintech. A serif no longer sets an AI product apart; it is the expected look.
 - Near-black with one accent is still the developer-tool default. Copies center a screenshot in a glowing card; the originals run flat and let the product window run off the fold.
 - Button height follows the audience: 28–40px for engineers, 44–54px for consumer and enterprise buyers.
@@ -50,7 +50,7 @@ Values: a neutral grotesk plus a mono carrying 15–25% of the text (Geist and G
 
 Signature: mono as a voice for labels, units and the install command; numbers with units on the first screen, each checkable; one real command with a copy button that works.
 
-Faked: a terminal running a command that does not exist; green-on-black hacker styling for a tool whose buyers never see code; mono on long paragraphs; invented “10x faster” benchmarks with no method; a background grid nothing aligns to.
+Faked: a terminal running a command that does not exist; hacker green-on-black for buyers who never see code; mono on long paragraphs; “10x faster” with no method; a grid nothing aligns to.
 
 ## Warm editorial
 
@@ -84,9 +84,9 @@ Faked: emoji as icons and illustration; stock illustrations in several styles; a
 
 ## Institutional proof
 
-Fits a buying committee (economic buyer, IT, security, finance) where careers ride on the purchase. Study Stripe (a two-color light-weight headline, a logo row under the hero, one ambient brand motion), Rippling (a demo button attached to an email field, ratings under the form), Retool (section headings that are customer outcomes with numbers), Ramp (live counters that roll only the digits that change).
+Fits a buying committee (economic buyer, IT, security, finance) where careers ride on the purchase. Study Stripe (a two-color light headline, a logo row under the hero, one ambient motion), Rippling (a demo button attached to an email field), Retool (headings that are customer outcomes with numbers), Ramp (counters that roll only the digits that change).
 
-Values: one versatile grotesk with a light display weight (Inter Display, Geist, Instrument Sans); body 16px, intro 18–20px; scale 1.2 with a 48–64px hero, smaller than other languages because there is more to say; CTAs 44–48px; radius 4–8px; soft layered shadows on product cards, 1px borders on comparison tables; white or navy base, one accent on CTAs and key words, slate body text; product composites, monochrome customer logos at equal optical size, diagrams of how money or data flows; one ambient motion, otherwise 200–300ms ease-out, counters in tabular figures.
+Values: one grotesk with a light display weight (Inter Display, Geist, Instrument Sans); body 16px, intro 18–20px; scale 1.2 with a 48–64px hero, smaller because there is more to say; CTAs 44–48px; radius 4–8px; soft shadows on product cards, 1px borders on comparison tables; white or navy base, one accent on CTAs and key words; product composites, monochrome logos at equal optical size, diagrams of how money or data flows; one ambient motion, otherwise 200–300ms ease-out, counters in tabular figures.
 
 Signature: six to eight real customer logos under the hero; outcome headings with numbers; a specific security and compliance section; self-serve and sales paths side by side, the sales path never hidden.
 

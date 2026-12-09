@@ -11,7 +11,7 @@ import { GET as vaultJson } from "@/app/vault.json/route";
 import { phoneSheetKey } from "@/components/shell/phone-sheet";
 import { bootAttributes } from "@/components/shell/boot-script";
 import { vaultEntries, vaultShelves } from "@/data/vault";
-import { galleryState, historyEntry, leaveWall, readAxiomState, stampLoad, wallToRestore } from "@/lib/navigation/history";
+import { galleryState, historyEntry, leaveRule, leaveWall, readAxiomState, ruleToRestore, saveScroll, stampLoad, wallToRestore } from "@/lib/navigation/history";
 import { createRoutes } from "@/lib/navigation/routes";
 import { absoluteUrl } from "@/lib/site";
 import { VAULT_BASE, entryById, entryHref, lastModified, pageEntries, pagedEntries, shelfEntries, shelfHref } from "@/lib/vault";
@@ -140,6 +140,31 @@ describe("the wall's place across a trip to the Vault", () => {
     expect(wallToRestore({ axiom: { view: "gallery", depth: 0, scroll: null, wall: { top: "x" } } })).toBeNull();
     expect(wallToRestore({ axiom: { view: "gallery", depth: 0, scroll: null, wall: { top: -5, tileId: "" } } })).toEqual({ top: 0 });
     expect(leaveWall(10, null).axiom.wall).toEqual({ top: 10 });
+  });
+});
+
+describe("a rule's place across a trip to the Vault", () => {
+  const deep = { axiom: { view: "rule", depth: 3, scroll: { id: "typo-3", top: 40 } } };
+
+  it("keeps the depth, takes the position at leaving, and survives the load stamp on the way back", () => {
+    const write = leaveRule(deep, "typo-3", 812.4, 120.6);
+    expect(write.mode).toBe("replace");
+    const entry = historyEntry(write.axiom);
+    expect(entry.axiom).toEqual({ view: "rule", depth: 3, scroll: { id: "typo-3", top: 812, panelTop: 121 }, away: true });
+    expect(ruleToRestore(entry, "typo-3")).toEqual({ id: "typo-3", top: 812, panelTop: 121 });
+    // The stamp on the way back keeps depth and scroll, and consumes the mark.
+    expect(stampLoad("rule", entry).axiom).toEqual({ view: "rule", depth: 3, scroll: { id: "typo-3", top: 812, panelTop: 121 } });
+  });
+
+  it("still resets a real reload, and never restores another rule's position", () => {
+    expect(stampLoad("rule", deep).axiom).toEqual({ view: "rule", depth: 0, scroll: null });
+    const entry = historyEntry(leaveRule(deep, "typo-3", 500).axiom);
+    expect(ruleToRestore(entry, "typo-4")).toBeNull();
+    expect(ruleToRestore(deep, "typo-3")).toBeNull();
+    // Reading on after the return writes an ordinary entry, without the mark.
+    expect(readAxiomState({ axiom: saveScroll(entry, "typo-3", 600).axiom })?.away).toBeUndefined();
+    // The mark belongs to rule entries only.
+    expect(readAxiomState({ axiom: { view: "gallery", depth: 0, scroll: null, away: true } })).toEqual(galleryState);
   });
 });
 

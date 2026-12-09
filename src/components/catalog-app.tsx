@@ -58,13 +58,16 @@ import {
   galleryState,
   holdHistory,
   jumpFromRule,
+  leaveRule,
   leaveWall,
   openFromGallery as openWrites,
   readAxiomState,
+  ruleToRestore,
   stampLoad,
   stepInRule,
   wallToRestore,
   writeHistory,
+  type AxiomScroll,
   type AxiomState,
 } from "@/lib/navigation/history";
 import { resolveHash } from "@/lib/navigation/hash";
@@ -542,6 +545,23 @@ export function CatalogApp({ basePath, wall, children }: CatalogAppProps) {
     });
   }, []);
 
+  /*
+   * A rule's reading position, saved when the reader left it for the Vault:
+   * the sheet and, on a wide rule, the reading panel. Applied at once and
+   * again a frame later, in case the first write was clamped during layout.
+   */
+  const restoreReading = useCallback((saved: AxiomScroll) => {
+    const apply = () => {
+      const sheet = document.querySelector<HTMLElement>(".shell-sheet");
+      if (!sheet) return;
+      if (sheet.scrollTop < saved.top) sheet.scrollTop = saved.top;
+      const panel = sheet.querySelector<HTMLElement>(".rv-dd[data-panel-rule]");
+      if (saved.panelTop && panel?.dataset.panelRule === saved.id && panel.scrollTop < saved.panelTop) panel.scrollTop = saved.panelTop;
+    };
+    apply();
+    requestAnimationFrame(apply);
+  }, []);
+
   /* The tile focused last on the wall: where focus goes back to after a trip to the Vault. */
   const lastTile = useRef<string | null>(null);
   const onWallFocus = useCallback((event: FocusEvent<HTMLDivElement>) => {
@@ -560,6 +580,12 @@ export function CatalogApp({ basePath, wall, children }: CatalogAppProps) {
       const layer = wallLayer.current;
       if (locRef.current.view === "gallery" && layer?.querySelector("[data-wall]") && !pendingWall.current) {
         const write = leaveWall(layer.scrollTop, lastTile.current);
+        writeHistory(write.mode, write.axiom, currentUrl(window.location));
+      } else if (locRef.current.view === "rule" && locRef.current.ruleId) {
+        const sheet = document.querySelector<HTMLElement>(".shell-sheet");
+        const panel = sheet?.querySelector<HTMLElement>(".rv-dd[data-panel-rule]");
+        const panelTop = panel?.dataset.panelRule === locRef.current.ruleId ? panel.scrollTop : undefined;
+        const write = leaveRule(window.history.state, locRef.current.ruleId, sheet?.scrollTop ?? 0, panelTop);
         writeHistory(write.mode, write.axiom, currentUrl(window.location));
       }
       router.push(href);
@@ -595,7 +621,10 @@ export function CatalogApp({ basePath, wall, children }: CatalogAppProps) {
     // Back from the Vault: the wall where it was left, with its tile focused.
     const saved = actual.view === "gallery" && !window.location.hash ? wallToRestore(window.history.state) : null;
     if (saved) restoreWall(saved);
-  }, [applyHash, commit, readLocation, restoreWall, setWall]);
+    // Back from the Vault to a rule: its reading position, as it was left.
+    const reading = actual.view === "rule" && actual.ruleId ? ruleToRestore(window.history.state, actual.ruleId) : null;
+    if (reading) restoreReading(reading);
+  }, [applyHash, commit, readLocation, restoreReading, restoreWall, setWall]);
 
   /*
    * Stamp the load's entry, one task after mount: the entry Next writes first

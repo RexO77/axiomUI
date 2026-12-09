@@ -802,11 +802,11 @@
         "SKILL.md": "sha256:3843a74a7b732feb1c55f6b05ec47a57cc279799f2ab4ac35933df4b3e549717",
         "references/companions.md": "sha256:35abfbe34415c3a06fbd65090025649ee307ae042610e2deeddaee254708eb84",
         "references/finish.md": "sha256:e8805b187fde03b907ae5feb23bae6030f1d8acc113b440ef63e20a643c89dc2",
-        "references/genres/commerce.md": "sha256:182ecd84d3960b3982c46375663e7f9ff2bf3aa983af0923118ea8fc7a23358e",
-        "references/genres/content.md": "sha256:adf4069f153973edbc8221d468689bac3585032e4e8d1df336668fd2853338f1",
-        "references/genres/marketing.md": "sha256:684d4ad68390dce5b937065ca78effa7049997087d357f62e371154d254f4ac2",
-        "references/genres/portfolio.md": "sha256:3d5211bdf5a8113e20589b76992e4f17beed2747e0fbd21f98f1313d61c52eb1",
-        "references/genres/saas.md": "sha256:7a3d4fb1402238d11ea093676f355c62bdcbcca5e64be08d0d8385d476a63f5a",
+        "references/genres/commerce.md": "sha256:9014f5731100e28d72a45c464bda9a128ec2d366ac7d7e561f24ca1e9a10b23d",
+        "references/genres/content.md": "sha256:8e097426177e610cf4e171e6931dd10e42bbea8f8fead875ed6449dc885c1b9f",
+        "references/genres/marketing.md": "sha256:4be5b3f622efff96099f800fd1b632032035c841bb17efde4b91874f87a0db69",
+        "references/genres/portfolio.md": "sha256:3674279bb5d0bc3810ba0ee8a4e9a25cd03777b5439da24b5960b1712d266a01",
+        "references/genres/saas.md": "sha256:7a0b7f478fb79c4ceee65b667e381b6e1106489b9b27ed4b2b7c67512fd340c5",
         "references/rules/a11y-1.md": "sha256:597c6a72ba42ca517e923b279f9afee4376ed69376a2db382cab5bb91c898c95",
         "references/rules/a11y-2.md": "sha256:6fd7c46c1e460f97b9af1081e0745ec15bf035223d3e273a2b2aed4b3ff3fbdf",
         "references/rules/a11y-5.md": "sha256:8c4c7936d89d12bea91fcffcee7a73e347ea7a3464472956b04dfd793994c47f",
@@ -874,7 +874,7 @@
         "app"
       ],
       "files": {
-        "SKILL.md": "sha256:212ba2c45692164657444afdff38d0dca56465da85f5a15b83b0751e06282ff9",
+        "SKILL.md": "sha256:73abccd6efe57fd7851f8ee5a39d950b5ca9a66b008859377ab5da7900c6f4d4",
         "references/finish.md": "sha256:e8805b187fde03b907ae5feb23bae6030f1d8acc113b440ef63e20a643c89dc2",
         "references/rules/a11y-1.md": "sha256:597c6a72ba42ca517e923b279f9afee4376ed69376a2db382cab5bb91c898c95",
         "references/rules/a11y-2.md": "sha256:6fd7c46c1e460f97b9af1081e0745ec15bf035223d3e273a2b2aed4b3ff3fbdf",
@@ -909,7 +909,7 @@
         "landing"
       ],
       "files": {
-        "SKILL.md": "sha256:455c7509fb0100daedeef5238704215d6c622e881ec57955e791c8ef597bf557",
+        "SKILL.md": "sha256:3608efa8ea61d3507135c8653a227f7c31eb48178bdd7d59d49962300897205f",
         "references/finish.md": "sha256:e8805b187fde03b907ae5feb23bae6030f1d8acc113b440ef63e20a643c89dc2",
         "references/rules/a11y-6.md": "sha256:1a2796eb007a6da2010aa878204df1f7a1c32ecbecdfa331ace8ffd20d25e505",
         "references/rules/comp-1.md": "sha256:1c86af9b9ae3af587ebcf0c777938d2f7a31581840fe5334931c16fb11f7dcec",
@@ -937,7 +937,7 @@
         "shop"
       ],
       "files": {
-        "SKILL.md": "sha256:538474701bba329ce1a6e6dac86e206a3611ef14b7cfd19c444f99f442449cd0",
+        "SKILL.md": "sha256:be0bfc5b9178a2856313f0393318fbd3fd6aa01edcdf38cef4186ed358e3e822",
         "references/finish.md": "sha256:e8805b187fde03b907ae5feb23bae6030f1d8acc113b440ef63e20a643c89dc2",
         "references/rules/color-4.md": "sha256:e4ee9d9b48e7d3c44dfc9701ccdcf4a5f2a18aca42b480055e711922be42eda0",
         "references/rules/comp-1.md": "sha256:1c86af9b9ae3af587ebcf0c777938d2f7a31581840fe5334931c16fb11f7dcec",
@@ -969,7 +969,7 @@
         "docs"
       ],
       "files": {
-        "SKILL.md": "sha256:a2d053cd278c1e82ca924ef2aad70b7922bd0ab11b93b084fb0905082b0e6fbd",
+        "SKILL.md": "sha256:4f22869493eeaf37149c3aefd900dfa22049b20a2ffc9f77fcb34bc89d3485f6",
         "references/finish.md": "sha256:e8805b187fde03b907ae5feb23bae6030f1d8acc113b440ef63e20a643c89dc2",
         "references/rules/a11y-5.md": "sha256:8c4c7936d89d12bea91fcffcee7a73e347ea7a3464472956b04dfd793994c47f",
         "references/rules/a11y-6.md": "sha256:1a2796eb007a6da2010aa878204df1f7a1c32ecbecdfa331ace8ffd20d25e505",
@@ -996,7 +996,7 @@
         "personal"
       ],
       "files": {
-        "SKILL.md": "sha256:0ffcc67e9414b281aefbdfac0925ea07b87b8c910e84c917efd6287d47fb8daa",
+        "SKILL.md": "sha256:6d187ab36f0024165b233587382189866f92f27c1b9b1bb0c5c3c625b0e404f5",
         "references/finish.md": "sha256:e8805b187fde03b907ae5feb23bae6030f1d8acc113b440ef63e20a643c89dc2",
         "references/rules/color-8.md": "sha256:603a15491298ce86baf0de0c1fa18a5433708148ce918b8aedd185ffea5b048d",
         "references/rules/comp-3.md": "sha256:01a98e6a6e491bf16e78840975c551cb541d47b53394a3adc236f7d39094a159",

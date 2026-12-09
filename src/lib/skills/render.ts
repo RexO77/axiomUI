@@ -289,9 +289,12 @@ function genreBody(genre: GenreSpec): string {
         ? ""
         : [
             "## Companion skills",
-            "These public skills do one job in this genre better than this playbook can. Use one if it is installed. If it is not, tell the person what it would do here and its install command, and install it only once they agree.",
+            "These public skills do one job in this genre better than this playbook can. Use one if it is installed. If it is not, tell the person what it would do here, what it brings along, and its install command, and install it only once they agree.",
             fitting
-              .map((companion) => `- \`${companion.skill}\` by ${companion.maintainer}: ${companion.handoff} Install: \`${companionInstallCommand(companion)}\``)
+              .map(
+                (companion) =>
+                  `- \`${companion.skill}\` by ${companion.maintainer}: ${companion.handoff} Install: \`${companionInstallCommand(companion)}\`${companion.bringsAlong ? ` Brings along: ${companion.bringsAlong}` : ""}`
+              )
               .join("\n"),
           ].join("\n\n"),
     citedRules: [
