@@ -34,9 +34,9 @@ export const CONTROL = 32;
 export const OPEN_MS = 220;
 export const CLOSE_MS = 140;
 
-/** The strip region on the rail: under the logo row, over the three bottom rows. */
+/** The strip region on the rail: under the logo row, over the four bottom rows (8 + 4 × 36 + 3 × 4, then a 4px gap). */
 export const STRIP_TOP = 60;
-export const STRIP_BOTTOM = 128;
+export const STRIP_BOTTOM = 168;
 
 export const PHONE_TOP = 52;
 export const PHONE_FOOT = 104;

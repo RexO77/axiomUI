@@ -1,0 +1,411 @@
+/*
+ * The Vault: its index, its shelves, its entry pages and its rail shelves.
+ * Typeset, not decorated: every page is one column of quiet type, an entry
+ * without an image is a line in it, and gray values carry the hierarchy (ink,
+ * then secondary, then muted). Everything sits under .vt, or .vt-rail for the
+ * shelf rows on the rail.
+ *
+ * Colours come from var(--ax-*) only, radii from var(--radius-*), and the
+ * one phone cut-over is PHONE_QUERY (feature-css.test.ts holds all three).
+ * The gutters equal the wall's (vault-css.test.ts), so a Vault card, once an
+ * entry has an image to show, sits on the same pitch as a rule tile. Motion is the wall's ring and press
+ * and nothing else.
+ */
+
+@property --vt-pad { syntax: "<length>"; inherits: false; initial-value: 24px; }
+@property --vt-gap { syntax: "<length>"; inherits: false; initial-value: 20px; }
+@property --vt-row-gap { syntax: "<length>"; inherits: false; initial-value: 28px; }
+@property --vt-section-gap { syntax: "<length>"; inherits: false; initial-value: 48px; }
+
+.vt {
+  --vt-bar-h: 52px;
+  --vt-frame-h: 224px;
+
+  position: relative;
+  min-height: 100%;
+  background: var(--ax-surface);
+  color: var(--ax-ink);
+  font-family: -apple-system, BlinkMacSystemFont, var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.vt ::selection { background: color-mix(in oklch, var(--ax-ring) 22%, var(--ax-surface)); }
+.vt :focus-visible { outline: 2px solid var(--ax-ring); outline-offset: 2px; }
+.vt a { color: inherit; text-decoration: none; }
+
+/* ── Bar ───────────────────────────────────────────────────────────── */
+
+/* The wall's toolbar: 52px, sticky, a hairline only once scrolled. */
+.vt-bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--vt-bar-h);
+  padding: 0 var(--vt-pad);
+  background: var(--ax-surface);
+  --vt-bar-line: var(--ax-surface);
+  box-shadow: inset 0 -1px 0 var(--vt-bar-line);
+  transition: box-shadow 140ms var(--ease-out-strong);
+}
+.vt-bar[data-scrolled] { --vt-bar-line: var(--ax-line); }
+/* The trail back up: Vault, then the shelf. Quiet links, the current page in ink. */
+.vt-crumbs { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; line-height: 20px; color: var(--ax-ink-muted); }
+.vt-crumbs a { border-radius: var(--radius-item); white-space: nowrap; transition: color 140ms var(--ease-out-strong); }
+.vt-crumbs [aria-current="page"] { overflow: hidden; color: var(--ax-ink-secondary); text-overflow: ellipsis; white-space: nowrap; }
+.vt-crumb-sep { color: var(--ax-ink-muted); }
+
+/* ── Cards: an entry with an image ────────────────────────────────── */
+
+.vt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(256px, 100%), 1fr));
+  column-gap: var(--vt-gap);
+  row-gap: var(--vt-row-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vt-grid > li { min-width: 0; }
+
+@container sheet (min-width: 1280px) {
+  :is(.vt-bar, .vt-grid, .vt-page, .vt-shelf) { --vt-pad: 32px; --vt-gap: 24px; --vt-row-gap: 32px; --vt-section-gap: 64px; }
+}
+
+.vt-card {
+  display: block;
+  min-width: 0;
+  scroll-margin-top: calc(var(--vt-bar-h) + 12px);
+}
+.vt .vt-card:focus-visible { outline: none; }
+
+/* The wall's frame: 224px, the stage fill, an inset ring. It holds the
+   entry's image; there is no placeholder art. */
+.vt-frame {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: var(--vt-frame-h);
+  padding: 24px;
+  border-radius: var(--radius-frame);
+  background: var(--ax-stage);
+  overflow: clip;
+  --vt-ring: var(--ax-line);
+  content-visibility: auto;
+  contain-intrinsic-size: auto var(--vt-frame-h);
+  transition: scale 140ms var(--ease-out-strong);
+}
+.vt-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-frame);
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px var(--vt-ring);
+  transition: box-shadow 220ms var(--ease-out-strong);
+}
+@media (hover: hover) and (pointer: fine) {
+  .vt-card:hover .vt-frame { --vt-ring: var(--ax-line-strong); }
+  .vt-card:hover .vt-frame::after { transition-duration: 140ms; }
+}
+.vt-frame:active { scale: 0.985; }
+.vt-card:focus-visible .vt-frame { outline: 2px solid var(--ax-ring); outline-offset: 2px; }
+
+.vt-take {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  max-width: 28ch;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: calc(var(--face-track-strong, 0px) - 0.005em);
+  color: var(--ax-ink-secondary);
+  text-wrap: balance;
+}
+
+/* The kind, on mixed shelves only: the wall's verdict chip. */
+.vt-chip {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: var(--radius-tip);
+  background: var(--ax-overlay);
+  box-shadow: 0 0 0 1px var(--ax-line);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--ax-ink-secondary);
+}
+
+.vt-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  margin-top: 10px;
+  text-wrap: balance;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--ax-ink);
+}
+.vt-meta {
+  display: block;
+  overflow: hidden;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ax-ink-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vt-num { font-variant-numeric: tabular-nums; }
+
+/* ── Entry page: one column of quiet type ──────────────────────────── */
+
+.vt-page {
+  max-width: calc(600px + 2 * var(--vt-pad));
+  margin: 0 auto;
+  padding: 56px var(--vt-pad) 120px;
+}
+.vt-name {
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 600;
+  letter-spacing: calc(var(--face-track-strong, 0px) - 0.02em);
+  color: var(--ax-ink);
+  text-wrap: balance;
+}
+.vt-name:focus-visible { outline: none; }
+.vt-role {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 24px;
+  color: var(--ax-ink-muted);
+}
+.vt-role a { color: var(--ax-ink-secondary); text-decoration: underline; text-decoration-color: var(--ax-line-strong); text-underline-offset: 3px; }
+.vt-why {
+  margin-top: 24px;
+  font-size: 17px;
+  line-height: 28px;
+  color: var(--ax-ink-secondary);
+  text-wrap: pretty;
+}
+
+.vt-block { margin-top: 56px; }
+.vt-block > h2 {
+  margin-bottom: 16px;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--ax-ink-muted);
+}
+.vt-rows { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+
+/* A row is its title, a line of meta and, for work, the reason it is here.
+   The whole row is the link; its fill shows on hover and when the URL names it. */
+.vt-row {
+  display: grid;
+  gap: 2px;
+  margin-inline: -12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  scroll-margin-top: calc(var(--vt-bar-h) + 24px);
+  transition: background-color 140ms var(--ease-out-strong);
+}
+.vt-row:target { background: var(--ax-hover); }
+.vt-row-title {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 15px;
+  line-height: 24px;
+  font-weight: 500;
+  color: var(--ax-ink);
+}
+.vt-row-title svg {
+  flex: none;
+  align-self: center;
+  width: 14px;
+  height: 14px;
+  color: var(--ax-ink-muted);
+  transition: translate 140ms var(--ease-out-strong);
+}
+.vt-row-note {
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--ax-ink-secondary);
+  text-wrap: pretty;
+}
+.vt-row-meta {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ax-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+/* A rule informed by this entry: its category's own icon, as on the rail. */
+.vt-rule { display: flex; align-items: center; gap: 10px; }
+.vt-rule > svg { flex: none; width: 16px; height: 16px; }
+.vt-rule .vt-row-title { min-width: 0; }
+
+/* Links: one quiet line of underlined names. */
+.vt-links { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; padding: 0; list-style: none; }
+.vt-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 24px;
+  color: var(--ax-ink-secondary);
+  border-radius: var(--radius-item);
+}
+.vt-links a span { text-decoration: underline; text-decoration-color: var(--ax-line-strong); text-underline-offset: 3px; }
+.vt-links svg { width: 12px; height: 12px; color: var(--ax-ink-muted); }
+
+@media (hover: hover) and (pointer: fine) {
+  .vt-row:hover { background: var(--ax-hover); }
+  a.vt-row:hover .vt-row-title svg { translate: 2px 0; }
+  .vt-crumbs a:hover, .vt-links a:hover { color: var(--ax-ink); }
+  .vt-links a:hover span, .vt-role a:hover { text-decoration-color: currentColor; }
+}
+a.vt-row:active { background: var(--ax-press); }
+
+/* ── Lists: an entry with no image is a line of type ───────────────── */
+
+/* The index and the shelves share the entry page's column and its row: the
+   title in ink with who and when beside it in muted, then the take in the
+   curator's words in secondary. It wraps to two lines of meta, never truncates. */
+.vt-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  min-width: 0;
+}
+.vt-item .vt-row-title { min-width: 0; }
+
+/* A shelf on the index: its name, its count, the first rows, then the rest. */
+.vt-shelf {
+  margin-top: var(--vt-section-gap);
+  scroll-margin-top: calc(var(--vt-bar-h) + 8px);
+}
+/* The first shelf sits where an entry's first block does; a shelf's own
+   list follows its intro closer still. */
+.vt-head + .vt-shelf { margin-top: 56px; }
+.vt-head + .vt-block:not(.vt-shelf) { margin-top: 40px; }
+.vt-shelf-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.vt-shelf-head h2 {
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--ax-ink-muted);
+}
+.vt-shelf-head h2 a { border-radius: var(--radius-item); transition: color 140ms var(--ease-out-strong); }
+.vt-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 24px;
+  color: var(--ax-ink-secondary);
+  border-radius: var(--radius-item);
+  transition: color 140ms var(--ease-out-strong);
+}
+.vt-more span { text-decoration: underline; text-decoration-color: var(--ax-line-strong); text-underline-offset: 3px; }
+.vt-more svg { width: 14px; height: 14px; color: var(--ax-ink-muted); transition: translate 140ms var(--ease-out-strong); }
+@media (hover: hover) and (pointer: fine) {
+  .vt-shelf-head h2 a:hover, .vt-more:hover { color: var(--ax-ink); }
+  .vt-more:hover span { text-decoration-color: currentColor; }
+  .vt-more:hover svg { translate: 2px 0; }
+}
+
+/* ── Rail shelves ──────────────────────────────────────────────────── */
+
+/* The rail's middle region on the Vault: one row per shelf, on the rail's
+   19px icon and 47px label columns, with a count once the rail is open. */
+.vt-rail {
+  position: absolute;
+  top: 60px;
+  bottom: 168px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.shell:not([data-open]):not([data-wide]) .vt-rail { right: auto; width: 40px; overflow: visible; }
+.vt-rail .rail-row-label { flex: 1; display: flex; align-items: center; gap: 8px; }
+.vt-rail .rail-row-label > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* One lit row at a time. Below the index the shelf is lit, and the Vault
+   row only keeps its ink, the way a section names where you are without
+   competing with the page itself. */
+.shell[data-view="vault"] .rail-vault-row[aria-current="true"] { background: none; box-shadow: none; }
+@media (hover: hover) and (pointer: fine) {
+  .shell[data-view="vault"] .rail-vault-row[aria-current="true"]:hover { background: var(--ax-hover); }
+}
+
+/* ── Phone ─────────────────────────────────────────────────────────── */
+
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
+  .vt { --vt-bar-h: 0px; padding-top: var(--phone-bar-height); }
+  :is(.vt-bar, .vt-grid, .vt-page, .vt-shelf) { --vt-pad: 16px; --vt-row-gap: 24px; }
+  /* The phone bar names the page; the trail stays for screen readers. */
+  .vt-bar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* The phone bar already names the page and counts it: the head keeps them for screen readers. */
+  .vt-head :is(.vt-name, .vt-role) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .vt-head .vt-why { margin-top: 0; }
+  /* One line each for the title, who and when, and the take, so every row has the same shape. */
+  .vt-item-head { flex-direction: column; }
+  .vt-title { font-size: 15px; }
+  /* Books: two narrow columns down to 348px wide (2 × 150 + 16 + 2 × 16), so a 360px phone keeps them. */
+  .vt-grid[data-kind="book"] { grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); column-gap: 16px; }
+  .vt-grid[data-kind="book"] .vt-frame { padding: 16px; }
+  .vt-grid[data-kind="book"] .vt-take { font-size: 14px; line-height: 20px; -webkit-line-clamp: 5; line-clamp: 5; }
+  .vt-page { padding-top: 32px; padding-bottom: 64px; }
+  .vt-page:has(> .vt-head) { padding-top: 12px; }
+  .vt-why { margin-top: 20px; font-size: 16px; line-height: 26px; }
+  .vt-block, .vt-head + .vt-shelf { margin-top: 44px; }
+  .vt-head + .vt-block:not(.vt-shelf) { margin-top: 32px; }
+  .vt-row-title { font-size: 16px; }
+  .vt-row-meta { font-size: 13px; }
+  .vt-row { padding-block: 12px; }
+}
+
+/* ── Forced colours, reduced motion, keyboard ──────────────────────── */
+
+@media (forced-colors: active) {
+  .vt-frame { outline: 1px solid CanvasText; }
+  .vt-chip { border: 1px solid CanvasText; box-shadow: none; }
+  .vt-row:target { outline: 1px solid CanvasText; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vt-frame, .vt-row, .vt-row-title svg, .vt-more svg { transition: none; }
+  .vt-frame:active { scale: none; }
+}
+
+:root[data-input="keyboard"] :is(.vt-bar, .vt-frame, .vt-row, .vt-crumbs a, .vt-row-title svg, .vt-shelf-head h2 a, .vt-more, .vt-more svg),
+:root[data-input="keyboard"] .vt-frame::after {
+  transition: none;
+}

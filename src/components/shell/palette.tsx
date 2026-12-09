@@ -12,7 +12,11 @@
  *   relevance order.
  * - A preview beside the list follows the active row, a beat behind it, so
  *   arrowing through rows never waits on a still.
- * - Enter opens the rule; Shift+Enter or Show all matches filters the wall.
+ * - With a query, at most five Vault entries follow the rules as one last
+ *   group, "Vault". One is never the best match: rules are the catalog's
+ *   spine. Its preview is the entry's take and why; Enter opens its page.
+ * - Enter opens the rule; Shift+Enter or Show all matches filters the wall,
+ *   by rules only.
  *   While an input method is composing, Enter, the arrows and PageUp/PageDown
  *   belong to the composition.
  *
@@ -27,11 +31,15 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "rea
 
 import { StillPair } from "@/components/rule/still";
 import { CategoryIcon } from "@/components/ui/category-icon";
+import { VaultIcon } from "@/components/ui/vault-icon";
 import { Kbd } from "@/components/ui/kbd";
 import { railCategories, railCategory, railCategoryOf } from "@/data/taxonomy";
 import { rules, type Rule } from "@/data/ui-logic";
+import { vaultShelves, type VaultEntry } from "@/data/vault";
 import { catalogStores } from "@/lib/catalog/stores";
 import { searchRules, type MatchReason } from "@/lib/rule-search";
+import { entryHref, entryKindLabel, entryShelfId } from "@/lib/vault";
+import { searchVault } from "@/lib/vault-search";
 
 import { trapTab, useModal, type ModalSession } from "./modal";
 
@@ -40,7 +48,7 @@ const PREVIEW_MS = 80;
 /** PageUp and PageDown move this many rows. */
 const PAGE_ROWS = 8;
 
-type Option = { key: string; rule: Rule; note?: string };
+type Option = { key: string; rule: Rule; note?: string; entry?: undefined } | { key: string; entry: VaultEntry; note: string; rule?: undefined };
 type Group = { key: string; label: string; options: Option[] };
 
 /** A note only where the row's own text doesn't explain the match. */
@@ -91,9 +99,13 @@ export type PaletteProps = {
   onOpen: (id: string) => void;
   /** Shift+Enter: show this query's matches on the wall. */
   onSearch: (query: string) => void;
+  /** A Vault entry was chosen: go to its page. Without it the palette searches rules only. */
+  onVault?: (href: string) => void;
 };
 
-export function Palette({ session, currentId, onClose, onOpen, onSearch }: PaletteProps) {
+const shelfIcon = (entry: VaultEntry) => vaultShelves.find((shelf) => shelf.id === entryShelfId(entry))?.icon ?? "start";
+
+export function Palette({ session, currentId, onClose, onOpen, onSearch, onVault }: PaletteProps) {
   const uid = useId();
   const dialog = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -101,10 +113,16 @@ export function Palette({ session, currentId, onClose, onOpen, onSearch }: Palet
 
   const [recent] = useState(catalogStores.readRecent);
   const [query, setQuery] = useState("");
-  const groups = useMemo(() => paletteGroups(query, recent), [query, recent]);
+  const ruleGroups = useMemo(() => paletteGroups(query, recent), [query, recent]);
+  const groups = useMemo(() => {
+    const entries = onVault ? searchVault(query) : [];
+    if (!entries.length) return ruleGroups;
+    const vault: Group = { key: "vault", label: "Vault", options: entries.map((entry) => ({ key: `vault:${entry.id}`, entry, note: entryKindLabel(entry) })) };
+    return [...ruleGroups, vault];
+  }, [onVault, query, ruleGroups]);
   const flat = useMemo(() => groups.flatMap((group) => group.options), [groups]);
   const [active, setActive] = useState<string | null>(() => {
-    const current = currentId ? flat.find((entry) => entry.rule.id === currentId && !entry.key.startsWith("recent:")) : null;
+    const current = currentId ? flat.find((entry) => entry.rule?.id === currentId && !entry.key.startsWith("recent:")) : null;
     return current?.key ?? flat[0]?.key ?? null;
   });
   const [lastQuery, setLastQuery] = useState(query);
@@ -112,7 +130,13 @@ export function Palette({ session, currentId, onClose, onOpen, onSearch }: Palet
     setLastQuery(query);
     setActive(flat[0]?.key ?? null);
   }
-  const activeRule = flat.find((entry) => entry.key === active)?.rule ?? null;
+  const activeOption = flat.find((entry) => entry.key === active);
+  const activeRule = activeOption?.rule ?? null;
+  const activeEntry = activeOption?.entry ?? null;
+  const choose = (option: Option) => {
+    if (option.entry) onVault?.(entryHref(option.entry));
+    else onOpen(option.rule.id);
+  };
   const optionId = (key: string) => `${uid}-${key.replace(":", "-")}`;
 
   const [preview, setPreview] = useState<Rule | null>(activeRule);
@@ -139,8 +163,12 @@ export function Palette({ session, currentId, onClose, onOpen, onSearch }: Palet
     setActive(flat[next].key);
   };
   const q = query.trim();
-  const count = flat.length;
-  const status = q ? (count ? `${count} ${count === 1 ? "match" : "matches"}` : `No rules match “${q}”`) : "";
+  // Show all matches and the count speak for rules; the Vault's group is extra.
+  const count = flat.filter((option) => option.rule).length;
+  const inVault = flat.length - count;
+  const status = q
+    ? `${count ? `${count} ${count === 1 ? "match" : "matches"}` : `No rules match “${q}”`}${inVault ? `, ${inVault} in the Vault` : ""}`
+    : "";
 
   return (
     <>
@@ -194,7 +222,7 @@ export function Palette({ session, currentId, onClose, onOpen, onSearch }: Palet
                 event.preventDefault();
                 if (event.shiftKey) {
                   if (q) onSearch(q);
-                } else if (activeRule) onOpen(activeRule.id);
+                } else if (activeOption) choose(activeOption);
               }
             }}
           />
@@ -209,40 +237,57 @@ export function Palette({ session, currentId, onClose, onOpen, onSearch }: Palet
             </button>
           </div>
         ) : null}
-        <div className="palette-body" data-empty={count ? undefined : ""}>
+        <div className="palette-body" data-empty={flat.length ? undefined : ""}>
           <div ref={list} id={`${uid}-list`} role="listbox" aria-label="Rules" className="palette-list">
             {groups.map((group) => (
               <div key={group.key} role="group" aria-labelledby={`${uid}-${group.key}`}>
                 <div id={`${uid}-${group.key}`} role="presentation" className="palette-group">
                   {group.label}
                 </div>
-                {group.options.map(({ key, rule, note }) => (
+                {group.options.map((option) => (
                   <div
-                    key={key}
-                    id={optionId(key)}
+                    key={option.key}
+                    id={optionId(option.key)}
                     role="option"
-                    aria-selected={key === active}
+                    aria-selected={option.key === active}
                     className="palette-option"
-                    onPointerMove={() => key !== active && setActive(key)}
+                    onPointerMove={() => option.key !== active && setActive(option.key)}
                     // Focus stays in the input.
                     onPointerDown={(event) => event.preventDefault()}
-                    onClick={() => onOpen(rule.id)}
+                    onClick={() => choose(option)}
                   >
-                    <CategoryIcon categoryId={railCategoryOf(rule)} className="size-4" />
-                    <span className="palette-option-title">{rule.title}</span>
-                    {rule.id === currentId ? <small>Current</small> : note ? <small>{note}</small> : null}
+                    {option.entry ? (
+                      <>
+                        <VaultIcon icon={shelfIcon(option.entry)} className="size-4" />
+                        <span className="palette-option-title">{option.entry.title}</span>
+                        <small>{option.note}</small>
+                      </>
+                    ) : (
+                      <>
+                        <CategoryIcon categoryId={railCategoryOf(option.rule)} className="size-4" />
+                        <span className="palette-option-title">{option.rule.title}</span>
+                        {option.rule.id === currentId ? <small>Current</small> : option.note ? <small>{option.note}</small> : null}
+                      </>
+                    )}
                   </div>
                 ))}
               </div>
             ))}
           </div>
-          {count === 0 ? (
+          {flat.length === 0 ? (
             <p className="palette-empty">
               No rules match “{q}”. Try one word, like “tracking”.
             </p>
           ) : (
             <div className="palette-preview" aria-hidden="true">
-              {activeRule ? (
+              {activeEntry ? (
+                <div className="palette-preview-head">
+                  <p className="palette-preview-category">Vault · {entryKindLabel(activeEntry)}</p>
+                  <p className="palette-preview-title">{activeEntry.title}</p>
+                  <p className="palette-preview-take">{activeEntry.take}</p>
+                  <p className="palette-preview-summary">{activeEntry.why}</p>
+                </div>
+              ) : activeRule ? (
                 <>
                   <div className="palette-preview-head">
                     <p className="palette-preview-category">{railCategory(railCategoryOf(activeRule)).name}</p>
@@ -256,7 +301,7 @@ export function Palette({ session, currentId, onClose, onOpen, onSearch }: Palet
           )}
         </div>
         <div className="palette-foot" id={`${uid}-keys`}>
-          {count > 0 ? (
+          {flat.length > 0 ? (
             <>
               <span>
                 <Key glyph="↑" spoken="Up arrow" />

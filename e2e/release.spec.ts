@@ -4,6 +4,8 @@ import { railCategories, railCategory, railCategoryOf } from "../src/data/taxono
 import { ruleProse } from "../src/lib/rule-prose-build";
 import { PROSE_HEADINGS } from "../src/lib/rule-prose-types";
 import { absoluteUrl, siteConfig } from "../src/lib/site";
+import { vaultShelves } from "../src/data/vault";
+import { VAULT_BASE, entryHref, pagedEntries, shelfHref } from "../src/lib/vault";
 import {
   UNKNOWN_RULE,
   awaitInteractive,
@@ -293,13 +295,14 @@ test.describe("legacy ?rule= links", () => {
 });
 
 test.describe("the text endpoints", () => {
-  test("the sitemap lists the homepage and every rule, once each", async ({ request }) => {
+  test("the sitemap lists the homepage and every rule, then the Vault's pages, once each", async ({ request }) => {
     const response = await request.get("/sitemap.xml");
     expect(response.status()).toBe(200);
     const locs = [...(await response.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => loc);
-    expect(locs).toHaveLength(rules.length + 1);
+    const vault = [VAULT_BASE, ...vaultShelves.map(shelfHref), ...pagedEntries.map(entryHref)].map((path) => absoluteUrl(path));
+    expect(locs).toHaveLength(rules.length + 1 + vault.length);
     expect(new Set(locs).size).toBe(locs.length);
-    expect(locs).toEqual([absoluteUrl("/"), ...rules.map((rule) => absoluteUrl(`/rules/${rule.id}`))]);
+    expect(locs).toEqual([absoluteUrl("/"), ...rules.map((rule) => absoluteUrl(`/rules/${rule.id}`)), ...vault]);
   });
 
   test("robots.txt allows crawling and names the sitemap", async ({ request }) => {

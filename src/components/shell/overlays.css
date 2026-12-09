@@ -40,6 +40,10 @@
   .rail-row:hover { background: var(--ax-hover); color: var(--ax-ink); }
 }
 .rail-row:active { background: var(--ax-press); }
+/* The Vault row: its count rides the label's right edge once the rail opens,
+   and on the Vault it is the current page, lit like the current rule. */
+.rail-vault-row .rail-row-label { flex: 1; display: flex; align-items: center; gap: 8px; }
+.rail-row[aria-current] { color: var(--ax-ink); background: var(--ax-raised); box-shadow: var(--ax-shadow-item); }
 
 .rail-row-label {
   position: absolute;
@@ -407,6 +411,8 @@
 .palette-preview-head { padding: 14px 16px; }
 .palette-preview-category { font-size: 12px; line-height: 16px; color: var(--ax-ink-muted); }
 .palette-preview-title { margin-top: 2px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ax-ink); }
+/* A Vault entry's one idea, set as on its card's frame, above its reason. */
+.palette-preview-take { margin-top: 12px; font-size: 15px; line-height: 22px; font-weight: 600; color: var(--ax-ink-secondary); text-wrap: balance; }
 .palette-preview-summary {
   margin-top: 4px;
   font-size: 13px;
@@ -615,6 +621,7 @@
   .peek-notch, .strip-hint-dots { display: none; }
   .palette-option[aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
   .keys-switch-track { outline: 1px solid CanvasText; }
+  .rail-row[aria-current] { outline: 1px solid CanvasText; }
   .keys-switch-track[aria-checked="true"] { forced-color-adjust: none; background: Highlight; }
   .keys-switch-track::after { forced-color-adjust: none; background: CanvasText; }
   .keys-switch-track[aria-checked="true"]::after { background: HighlightText; }

@@ -4,13 +4,13 @@ import { describe, expect, it } from "vitest";
 import { PHONE_QUERY } from "@/lib/media";
 
 /**
- * Enforces stylesheet rules under components/{shell,rule,gallery} and the
+ * Enforces stylesheet rules under components/{shell,rule,gallery,vault} and the
  * strict marker on every module there and in components/ui. Scans existing
  * directories and includes new files automatically.
  */
 
 const ROOT = process.cwd();
-const FEATURE_DIRS = ["shell", "rule", "gallery"].map((dir) => `src/components/${dir}`);
+const FEATURE_DIRS = ["shell", "rule", "gallery", "vault"].map((dir) => `src/components/${dir}`);
 const STRICT_DIRS = ["ui", ...FEATURE_DIRS.map((dir) => dir.slice("src/components/".length))].map((dir) => `src/components/${dir}`);
 const MARKER = "// design-system: strict";
 /** Existing modules exempt from the strict marker. Keep this list closed. */
@@ -177,16 +177,20 @@ function matrixScales(value: string): boolean {
 }
 const scales = (value: string) => SCALE.test(value) || matrixScales(value);
 
-/** Gallery and shell (peek, palette) never scale or zoom; the press scale is the tile frame's alone. */
+/**
+ * Gallery, shell (peek, palette) and Vault never scale or zoom. The press scale is the tile
+ * frame's alone, and the Vault card's frame, which mirrors the wall's press exactly.
+ */
+const PRESS_SCALE = new Set([".gw-frame:active", ".vt-frame:active"]);
 function scaleProblems(file: string, { declarations }: Sheet): string[] {
   const out = declarations.filter(({ property }) => property === "zoom").map(({ value }) => `zoom: ${value}`);
   if (file.endsWith("/compare.css")) {
     const scaled = declarations.filter(({ value }) => scales(value));
     if (scaled.length !== 1 || !scaled[0].selector.includes('[data-zoom="2"]')) out.push(`compare.css needs exactly one scale(), under [data-zoom="2"]`);
-  } else if (/\/(?:gallery|shell)\//.test(file)) {
+  } else if (/\/(?:gallery|shell|vault)\//.test(file)) {
     for (const { property, value, selector } of declarations) {
       if (scales(value)) out.push(`scale() or a scaling matrix() in ${selector}`);
-      if (property === "scale" && selector !== ".gw-frame:active") out.push(`scale: on ${selector}`);
+      if (property === "scale" && !PRESS_SCALE.has(selector)) out.push(`scale: on ${selector}`);
     }
   }
   return out;
@@ -334,6 +338,8 @@ describe("feature CSS rules (fixtures)", () => {
 
   it("keeps scale and zoom where they belong", () => {
     expect(scaleProblems("src/components/gallery/gallery.css", readCss(`.gw-frame:active { scale: 0.98; }`))).toEqual([]);
+    expect(scaleProblems("src/components/vault/vault.css", readCss(`.vt-frame:active { scale: 0.985; }`))).toEqual([]);
+    expect(scaleProblems("src/components/vault/vault.css", readCss(`.vt-card:active { scale: 0.985; }`))).toHaveLength(1);
     expect(scaleProblems("src/components/shell/shell.css", readCss(`.peek { transform: scale(0.97); }`))).toHaveLength(1);
     expect(scaleProblems("src/components/shell/shell.css", readCss(`.ctl:active { scale: 0.96; }`))).toHaveLength(1);
     for (const fn of ["scaleX(2)", "scaleY(2)", "scale3d(2, 2, 1)", "SCALEX(2)", "ScaleX(2)", "SCALE(3)", "matrix(2, 0, 0, 2, 0, 0)", "matrix3d(2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)"]) {

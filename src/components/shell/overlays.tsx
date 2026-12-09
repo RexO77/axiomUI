@@ -33,7 +33,7 @@ import { ShortcutsSheet } from "./shortcuts-sheet";
 import "./overlays.css";
 
 export function Overlays({ session }: { session: ModalSession }) {
-  const { view, ruleId, peek, sheet, phone, singleKeys, modKey, openRule, exit, hrefFor } = useShell();
+  const { view, ruleId, peek, sheet, phone, singleKeys, modKey, openRule, exit, hrefFor, openVault } = useShell();
   const wall = useWall();
   // hrefFor is bound to the shell's base; the wall's own URL shares it.
   const routes = useMemo(() => createRoutes(hrefFor(railOrder[0].id).split("/rules/")[0]), [hrefFor]);
@@ -134,7 +134,13 @@ export function Overlays({ session }: { session: ModalSession }) {
   return (
     <>
       <Peek handle={peek} />
-      {kind === "palette" ? <Palette session={session} currentId={ruleId} onClose={close} onOpen={onOpen} onSearch={onSearch} /> : null}
+      {kind === "palette" ? (
+        <Palette session={session} currentId={ruleId} onClose={close} onOpen={onOpen} onSearch={onSearch}
+          onVault={(href) => {
+            close();
+            openVault(href);
+          }} />
+      ) : null}
       {kind === "shortcuts" ? <ShortcutsSheet session={session} view={view} modKey={modKey} phone={phone} onClose={close} /> : null}
     </>
   );

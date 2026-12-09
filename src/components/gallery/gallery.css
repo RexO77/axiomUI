@@ -433,6 +433,8 @@
   text-decoration-color: var(--ax-line-strong);
   text-underline-offset: 3px;
 }
+/* The Vault's line sits under the collection's, inside the same rule. */
+.gw-collection + .gw-vault { margin-top: 8px; padding-top: 0; box-shadow: none; }
 .gw[data-filtered] .gw-collection { display: none; }
 
 .gw-empty {
@@ -486,6 +488,7 @@
   .gw-tile { scroll-margin-block: var(--phone-bar-height) 140px; }
   .gw-wall { width: 100%; padding-bottom: 24px; }
   .gw-collection { margin-top: 40px; }
+  .gw-collection + .gw-vault { margin-top: 8px; }
 
   /* The switch floats in the thumb zone: an opaque track (tiles never show
      through it) with the raised thumb, the desktop recipe at thumb size. */

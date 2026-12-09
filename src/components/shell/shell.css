@@ -238,11 +238,11 @@
 :is(.shell[data-open], :root[data-rail="open"] .shell:not([data-rail-ready])) .rail-icon-collapse { display: block; }
 :is(.shell[data-open], :root[data-rail="open"] .shell:not([data-rail-ready])) .rail-icon-expand { display: none; }
 .rail-brand-name { margin-left: 4px; }
-.rail-region { position: absolute; top: 60px; bottom: 128px; left: 0; width: var(--shell-rail); }
+.rail-region { position: absolute; top: 60px; bottom: 168px; left: 0; width: var(--shell-rail); }
 .rail-list {
   position: absolute;
   top: 60px;
-  bottom: 128px;
+  bottom: 168px;
   left: 0;
   width: var(--shell-rail-open);
   overflow-y: auto;

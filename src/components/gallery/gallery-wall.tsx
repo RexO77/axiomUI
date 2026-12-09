@@ -9,7 +9,8 @@
  *
  * Without script it is still the whole catalog: real links, one h1, seven
  * h2s, and sections whose ids are the bare category ids, so `/#forms` lands.
- * `#accessibility` lands on the collection entry at the end of the wall.
+ * `#accessibility` lands on the collection entry at the end of the wall,
+ * and the line under it leads to the Vault.
  *
  * Each tile is built once. The category sections and the collection sections
  * place the same elements, so a collection reorders tiles without a second
@@ -20,6 +21,7 @@ import type { ReactNode } from "react";
 
 import { accessibilityCollection, collections, railCategories, railOrder } from "@/data/taxonomy";
 import { createRoutes } from "@/lib/navigation/routes";
+import { VAULT_BASE } from "@/lib/vault";
 
 import { CollectionSections } from "./collection-sections";
 import { GalleryController } from "./gallery-controller";
@@ -49,6 +51,13 @@ export function GalleryWall({ base }: { base: string }) {
         </span>
         <a href={routes.galleryHref({ collection: collection.id })} data-collection={collection.id}>
           Show {collection.ruleIds.length} accessibility rules
+        </a>
+      </p>
+      {/* The way out to the Vault: a real link, which CatalogApp moves to without a reload. */}
+      <p className="gw-collection gw-vault">
+        <span>The people, books and shows behind these rules are in the Vault.</span>
+        <a href={VAULT_BASE} data-vault-link="">
+          Open the Vault
         </a>
       </p>
     </GalleryController>

@@ -14,8 +14,8 @@ import { describe, expect, it } from "vitest";
  */
 
 const ROOT = process.cwd();
-const FEATURE_DIRS = ["shell", "rule", "gallery"].map((dir) => `src/components/${dir}`);
-const REQUIRED = ["src/components/shell", "src/components/rule"];
+const FEATURE_DIRS = ["shell", "rule", "gallery", "vault"].map((dir) => `src/components/${dir}`);
+const REQUIRED = ["src/components/shell", "src/components/rule", "src/components/vault"];
 
 function walk(dir: string): string[] {
   const full = path.join(ROOT, dir);
@@ -43,7 +43,7 @@ describe("faint-ink scanner (fixtures)", () => {
   });
 });
 
-describe("meaningful glyphs in the shell, the rule view and the gallery", () => {
+describe("meaningful glyphs in the shell, the rule view, the gallery and the Vault", () => {
   const files = FEATURE_DIRS.flatMap(walk);
 
   it("scans the directories that have landed", () => {

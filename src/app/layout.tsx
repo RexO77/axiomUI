@@ -3,15 +3,18 @@ import type { Metadata } from "next";
 import { IBM_Plex_Mono, Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { rules } from "@/data/ui-logic";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { bootScript } from "@/components/shell/boot-script";
 import { absoluteUrl, siteConfig } from "@/lib/site";
 import { brandIcons } from "@/lib/brand";
 import "./globals.css";
 
-const ruleCount = rules.length;
-const description = `Explore ${ruleCount} UI design rules with live Do and Don’t previews, from typography and layout to motion and accessibility.`;
+/*
+ * The site's own description. The catalog's homepage describes its rules
+ * (src/app/(catalog)/page.tsx), and every rule and Vault page describes
+ * itself; this is what is left for a page that says nothing of its own.
+ */
+const description = "UI design rules with live Do and Don’t previews, and the Vault: the people, books and shows behind them.";
 
 /*
  * The sans is SF Pro on Apple devices (the system face, named first in
@@ -152,21 +155,6 @@ export default function RootLayout({
           "https://github.com/RexO77",
           "https://www.linkedin.com/in/nischalskanda",
         ],
-      },
-      {
-        "@type": "CollectionPage",
-        "@id": `${siteConfig.origin}/#collection`,
-        url: siteConfig.origin,
-        name: "UI design rules",
-        description,
-        isPartOf: {
-          "@id": `${siteConfig.origin}/#website`,
-        },
-        about: {
-          "@type": "Thing",
-          name: "User interface design",
-        },
-        numberOfItems: ruleCount,
       },
     ],
   };

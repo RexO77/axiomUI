@@ -50,6 +50,7 @@ import { createRoutes, type ShellView } from "@/lib/navigation/routes";
 
 import { BottomStrip } from "./bottom-strip";
 import { SCROLL_SAVE_MS, shellVars } from "./geometry";
+import { useInputOrigin } from "./input-origin";
 import { InstallMenuRow, useSkillsDialog, type SkillsDialogComponent } from "./install-row";
 import { useModalSession, type ModalKind } from "./modal";
 import { Overlays } from "./overlays";
@@ -91,11 +92,13 @@ export type ShellProps = {
   onExit: (origin: InputOrigin) => void;
   onHome: (categoryId: string | null, origin: InputOrigin) => void;
   onClearDeck: () => void;
+  /** Leave for a Vault page (the palette's Vault group): the catalog saves the wall's place first. */
+  onVault: (href: string) => void;
   hrefFor: (id: string) => string;
   children: ReactNode;
 };
 
-export function Shell({ view, ruleId, deck, onOpenRule, onExit, onHome, onClearDeck, hrefFor, children }: ShellProps) {
+export function Shell({ view, ruleId, deck, onOpenRule, onExit, onHome, onClearDeck, onVault, hrefFor, children }: ShellProps) {
   const rule = view === "rule" && ruleId ? ruleById.get(ruleId) ?? null : null;
   const currentId = rule?.id ?? null;
   const phone = useMediaQuery(PHONE_QUERY);
@@ -107,7 +110,6 @@ export function Shell({ view, ruleId, deck, onOpenRule, onExit, onHome, onClearD
   const root = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLElement>(null);
   const peek = useRef<PeekHandle>(null);
-  const origin = useRef<InputOrigin>("pointer");
   const [scrolled, setScrolled] = useState(false);
   const [message, setMessage] = useState("");
   const hydrated = useSyncExternalStore(never, hydratedSnapshot, serverSnapshot);
@@ -175,47 +177,7 @@ export function Shell({ view, ruleId, deck, onOpenRule, onExit, onHome, onClearD
   useRuleMemory(currentId);
 
   /* Where the last input came from, on <html> so portalled content can key on it too. */
-  useEffect(() => {
-    const root = document.documentElement;
-    const set = (next: InputOrigin) => {
-      if (origin.current === next && root.dataset.input === next) return;
-      origin.current = next;
-      root.dataset.input = next;
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (!["Shift", "Meta", "Control", "Alt"].includes(event.key)) set("keyboard");
-    };
-    const onPointer = (event: PointerEvent) => {
-      if (event.type === "pointerdown" || event.movementX || event.movementY) set("pointer");
-      // A press inside what already has focus moves no focus, so no focusin
-      // follows: a field reached with / and then clicked drops its ring here.
-      const focused = document.activeElement;
-      if (event.type === "pointerdown" && focused && focused !== document.body && event.target instanceof Node && focused.contains(event.target)) {
-        root.dataset.focusOrigin = "pointer";
-      }
-    };
-    /* How focus last arrived, frozen at that moment: a ring marks keyboard focus
-       only (globals.css). A click into a text field, or a script moving focus
-       after a click, never draws one, and typing afterwards does not add one. */
-    const onFocus = () => {
-      root.dataset.focusOrigin = origin.current;
-    };
-    root.dataset.input = origin.current;
-    document.addEventListener("keydown", onKey, true);
-    document.addEventListener("pointerdown", onPointer, true);
-    document.addEventListener("pointermove", onPointer, true);
-    document.addEventListener("focusin", onFocus, true);
-    return () => {
-      document.removeEventListener("keydown", onKey, true);
-      document.removeEventListener("pointerdown", onPointer, true);
-      document.removeEventListener("pointermove", onPointer, true);
-      document.removeEventListener("focusin", onFocus, true);
-      delete root.dataset.input;
-      delete root.dataset.focusOrigin;
-    };
-  }, []);
-  const inputOrigin = useCallback(() => origin.current, []);
-  const keyboardOrigin = useCallback(() => origin.current === "keyboard", []);
+  const { inputOrigin, keyboardOrigin } = useInputOrigin();
 
   /* The deep dive's hidden state on <html>: the boot script sets it before paint, this keeps it in step. */
   useEffect(() => {
@@ -417,6 +379,7 @@ export function Shell({ view, ruleId, deck, onOpenRule, onExit, onHome, onClearD
       exit,
       home,
       clearDeck: onClearDeck,
+      openVault: onVault,
       hrefFor,
       peek,
       sheet,
@@ -431,7 +394,7 @@ export function Shell({ view, ruleId, deck, onOpenRule, onExit, onHome, onClearD
       openShortcuts,
       openMenu,
     }),
-    [view, currentId, deck, openRule, restorePanel, page, exit, home, onClearDeck, hrefFor, phone, scrolled, modKey, inspectorOpen, toggleInspector, singleKeys, inputOrigin, openPalette, openShortcuts, openMenu],
+    [view, currentId, deck, openRule, restorePanel, page, exit, home, onClearDeck, onVault, hrefFor, phone, scrolled, modKey, inspectorOpen, toggleInspector, singleKeys, inputOrigin, openPalette, openShortcuts, openMenu],
   );
 
   /* The phone menu's list: the rail's sidebar, with the gallery's search dimming what it leaves out. */
