@@ -86,6 +86,26 @@ test.describe("Back and Forward across the Vault", () => {
     await page.goBack();
     await awaitVault(page);
   });
+
+  test("a scrolled shelf → palette → a rule → Back puts the shelf back where it was", async ({ page }) => {
+    const shelfUrl = `${VAULT_BASE}/${SHELF}`;
+    await page.goto(shelfUrl);
+    await awaitVault(page, shelfUrl);
+    const sheet = page.locator(sel.sheet);
+    await sheet.evaluate((el) => { el.scrollTop = 900; el.dispatchEvent(new Event("scroll")); });
+    const before = await sheet.evaluate((el) => el.scrollTop);
+    expect(before).toBeGreaterThan(400);
+    await page.keyboard.press("ControlOrMeta+k");
+    const palette = page.getByRole("combobox");
+    await expect(palette).toBeFocused();
+    await palette.fill("line height");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => currentLocation(page)).toMatch(/^\/rules\//);
+    await expect(page.locator(sel.ruleTitle)).toBeVisible();
+    await page.goBack();
+    await awaitVault(page, shelfUrl);
+    await expect.poll(() => sheet.evaluate((el) => el.scrollTop)).toBe(before);
+  });
 });
 
 test.describe("the Vault from the catalog", () => {
@@ -183,6 +203,14 @@ for (const [width, height] of [[390, 844], [360, 780], [430, 932]] as const) {
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog", { name: "Vault menu" })).toHaveCount(0);
       await expect(opener).toBeFocused();
+    });
+
+    test("a shelf link on the index lands its heading below the phone bar", async ({ page }) => {
+      await page.goto(`${VAULT_BASE}#${SHELF}`);
+      await awaitVault(page, `${VAULT_BASE}#${SHELF}`);
+      const bar = await page.locator(".phone-bar").evaluate((el) => el.getBoundingClientRect().bottom);
+      await expect.poll(() => page.locator(`#${SHELF}`).evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(bar);
+      expect(await page.locator(sel.sheet).evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
     });
 
     test("a shelf is one column of lines, and nothing overflows sideways", async ({ page }) => {

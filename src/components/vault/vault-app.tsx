@@ -10,7 +10,8 @@
  *
  * - The sheet scrolls, not the document, so the browser restores nothing:
  *   each Vault URL's sheet position is kept in memory and put back on Back
- *   and Forward; a new page starts at the top, or at its fragment.
+ *   and Forward, even after a trip through the catalog; a new page starts at
+ *   the top, or at its fragment.
  * - Keys: ⌘K and `/` open the palette, `[` toggles the rail. Choosing a rule
  *   goes to its page, a Vault entry to its own; Shift+Enter shows the
  *   matches on the wall.
@@ -41,6 +42,20 @@ import { VaultRail } from "./vault-rail";
 const Palette = dynamic(() => import("@/components/shell/palette").then((mod) => mod.Palette), { ssr: false });
 
 const singleKeysSnapshot = () => memoryStore.getSnapshot().prefs.singleKeys;
+
+/*
+ * The sheet's position per Vault URL, and the path the last Back or Forward
+ * landed on. Both live at module scope: a trip into the catalog unmounts
+ * VaultApp, and the instance that mounts on the way back must still find the
+ * position it left and know it arrived by history rather than by a link.
+ */
+const positions = new Map<string, number>();
+let poppedTo: string | null = null;
+if (typeof window !== "undefined") {
+  window.addEventListener("popstate", () => {
+    poppedTo = window.location.pathname;
+  });
+}
 const isPlainClick = (event: MouseEvent) =>
   event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
@@ -91,30 +106,22 @@ export function VaultApp({ children }: { children: ReactNode }) {
 
   /*
    * The sheet's position per URL. A push starts at the top (or its fragment,
-   * which Next scrolls to); Back and Forward put the position back.
+   * which Next scrolls to); Back and Forward put the position back, including
+   * after a trip through the catalog remounted this component.
    */
-  const positions = useRef(new Map<string, number>());
-  const popped = useRef(false);
-  useEffect(() => {
-    const onPop = () => {
-      popped.current = true;
-    };
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, []);
   useLayoutEffect(() => {
     const el = sheet.current;
     if (!el) return;
-    const pop = popped.current;
-    popped.current = false;
-    if (pop) el.scrollTop = positions.current.get(pathname) ?? 0;
+    const pop = poppedTo === pathname;
+    poppedTo = null;
+    if (pop) el.scrollTop = positions.get(pathname) ?? 0;
     else if (!window.location.hash) el.scrollTop = 0;
     el.querySelector<HTMLElement>("[data-vault-bar]")?.toggleAttribute("data-scrolled", el.scrollTop > 0);
   }, [pathname]);
   const onScroll = useCallback(() => {
     const el = sheet.current;
     if (!el) return;
-    positions.current.set(window.location.pathname, el.scrollTop);
+    positions.set(window.location.pathname, el.scrollTop);
     el.querySelector<HTMLElement>("[data-vault-bar]")?.toggleAttribute("data-scrolled", el.scrollTop > 0);
   }, []);
 

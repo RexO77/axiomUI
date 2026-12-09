@@ -368,7 +368,8 @@ a.vt-row:active { background: var(--ax-press); }
 /* ── Phone ─────────────────────────────────────────────────────────── */
 
 @media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
-  .vt { --vt-bar-h: 0px; padding-top: var(--phone-bar-height); }
+  /* The fixed phone bar replaces the sticky trail, so fragment targets clear its height instead. */
+  .vt { --vt-bar-h: var(--phone-bar-height); padding-top: var(--phone-bar-height); }
   :is(.vt-bar, .vt-grid, .vt-page, .vt-shelf) { --vt-pad: 16px; --vt-row-gap: 24px; }
   /* The phone bar names the page; the trail stays for screen readers. */
   .vt-bar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
