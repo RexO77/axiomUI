@@ -56,6 +56,8 @@ export type ShellApi = {
   home: (categoryId: string | null, origin: InputOrigin) => void;
   /** Leave a search or collection deck for the catalog, in place. */
   clearDeck: () => void;
+  /** Go to a Vault page, after saving the wall's place. */
+  openVault: (href: string) => void;
   /** A rule's real URL under the current base, for links that open in a new tab. */
   hrefFor: (id: string) => string;
   peek: RefObject<PeekHandle | null>;

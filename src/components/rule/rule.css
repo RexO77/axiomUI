@@ -417,6 +417,9 @@
 .rv-rrow > svg:first-child { width: 16px; height: 16px; flex: none; }
 .rv-rrow-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rv-rrow-chev { width: 16px; height: 16px; flex: none; margin-left: auto; color: var(--ax-ink-muted); }
+/* From the Vault: the entry's kind, quiet, before the chevron. */
+.rv-rrow-kind { flex: none; margin-left: auto; padding-left: 8px; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--ax-ink-muted); }
+.rv-rrow-kind + .rv-rrow-chev { margin-left: 4px; }
 @media (hover: hover) and (pointer: fine) {
   .rv-rrow:hover { background: var(--ax-hover); color: var(--ax-ink); }
 }
@@ -486,6 +489,7 @@
   }
   .rv-side > .rv-related ul { margin: 0; padding: 4px 16px; }
   html:not([data-deep="hidden"]) .rv-side > .rv-dd-card + .rv-related { margin-top: 12px; }
+  .rv-side > .rv-related + .rv-related { margin-top: 12px; }
   .rv-side .rv-rrow { height: auto; min-height: 36px; padding-block: 6px; }
   .rv-side .rv-rrow-title { white-space: normal; overflow-wrap: anywhere; }
   .rv-side .rv-dd {

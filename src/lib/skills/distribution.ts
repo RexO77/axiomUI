@@ -13,4 +13,10 @@ export const distributedSkillNames = [
   "axiomui-motion",
   "axiomui-accessibility",
   "axiomui-mobile",
+  "axiomui-direction",
+  "axiomui-saas",
+  "axiomui-marketing",
+  "axiomui-commerce",
+  "axiomui-content",
+  "axiomui-portfolio",
 ] as const;

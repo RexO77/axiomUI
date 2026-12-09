@@ -20,6 +20,7 @@ This skill is the rule library. Choose an installed skill that fits the task.
 - Building new UI and choosing a value or a treatment: stay here. Find the rule and apply it.
 - Changing an existing interface in code: use `axiomui-website-upgrade`. It lists rules by page type and explains how to find, fix and verify problems.
 - Reviewing without editing: use `axiomui-audit`. It adds the detection sweep, per-domain checklists, a severity scale and a report format.
+- Deciding how a product should look for its market, or a page looks generic: use `axiomui-direction`. It reads the product and its competitors, picks a design language per genre and routes the build. For one genre alone, use its playbook (`axiomui-saas`, `axiomui-marketing`, `axiomui-commerce`, `axiomui-content`, `axiomui-portfolio`).
 - Working mostly in one domain: use that domain's skill (`axiomui-typography`, `axiomui-layout`, `axiomui-color`, `axiomui-components`, `axiomui-forms`, `axiomui-system`, `axiomui-motion`, `axiomui-accessibility`, `axiomui-mobile`). Its skill file includes the rules for that domain.
 
 When the matching skill is not installed, stay here. Every rule is in this skill.

@@ -18,7 +18,9 @@ const ROOTS = [
   "src/components/shell",
   "src/components/rule",
   "src/components/gallery",
+  "src/components/vault",
   "src/lib/navigation",
+  "src/lib/vault.ts",
 ];
 /** Server-only prose: the corpus, its builders, and the server-only module and its pure builder. */
 const FORBIDDEN = [
@@ -162,6 +164,8 @@ describe("client import graph", () => {
         "src/lib/navigation/history.ts",
         "src/components/rule/stage.tsx",
         "src/components/rule/inspector.tsx",
+        "src/components/vault/vault-app.tsx",
+        "src/lib/vault.ts",
       ]),
     );
   });

@@ -40,6 +40,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type FocusEvent,
   type MouseEvent,
   type ReactNode,
 } from "react";
@@ -57,11 +58,16 @@ import {
   galleryState,
   holdHistory,
   jumpFromRule,
+  leaveRule,
+  leaveWall,
   openFromGallery as openWrites,
   readAxiomState,
+  ruleToRestore,
   stampLoad,
   stepInRule,
+  wallToRestore,
   writeHistory,
+  type AxiomScroll,
   type AxiomState,
 } from "@/lib/navigation/history";
 import { resolveHash } from "@/lib/navigation/hash";
@@ -517,6 +523,89 @@ export function CatalogApp({ basePath, wall, children }: CatalogAppProps) {
     return () => window.removeEventListener("hashchange", onHash);
   }, [applyHash]);
 
+  /*
+   * The wall's place, saved when the reader left for the Vault. The wall
+   * scrolls in its own layer, so the browser restores nothing; this does, at
+   * once and again a frame later in case the first write was clamped while
+   * the wall was still laying out.
+   */
+  const restoreWall = useCallback((saved: { top: number; tileId?: string }) => {
+    const apply = () => {
+      const layer = wallLayer.current;
+      if (!layer?.querySelector("[data-wall]")) return false;
+      if (layer.scrollTop !== saved.top) layer.scrollTop = saved.top;
+      const tile = saved.tileId ? tileIn(layer, saved.tileId) : null;
+      if (tile && !tile.closest("[hidden]") && document.activeElement !== tile) tile.focus({ preventScroll: true });
+      return true;
+    };
+    if (!apply()) return;
+    requestAnimationFrame(() => {
+      const layer = wallLayer.current;
+      if (layer && layer.scrollTop < saved.top) layer.scrollTop = saved.top;
+    });
+  }, []);
+
+  /*
+   * A rule's reading position, saved when the reader left it for the Vault:
+   * the sheet and, on a wide rule, the reading panel. Applied at once and
+   * again a frame later, in case the first write was clamped during layout.
+   */
+  const restoreReading = useCallback((saved: AxiomScroll) => {
+    const apply = () => {
+      const sheet = document.querySelector<HTMLElement>(".shell-sheet");
+      if (!sheet) return;
+      if (sheet.scrollTop < saved.top) sheet.scrollTop = saved.top;
+      const panel = sheet.querySelector<HTMLElement>(".rv-dd[data-panel-rule]");
+      if (saved.panelTop && panel?.dataset.panelRule === saved.id && panel.scrollTop < saved.panelTop) panel.scrollTop = saved.panelTop;
+    };
+    apply();
+    requestAnimationFrame(apply);
+  }, []);
+
+  /* The tile focused last on the wall: where focus goes back to after a trip to the Vault. */
+  const lastTile = useRef<string | null>(null);
+  const onWallFocus = useCallback((event: FocusEvent<HTMLDivElement>) => {
+    const tile = (event.target as Element).closest<HTMLElement>("a[data-rule-link]");
+    if (tile?.dataset.rule) lastTile.current = tile.dataset.rule;
+  }, []);
+
+  /*
+   * The Vault's links (the rail row, the phone menu row, the line at the end
+   * of the wall): a plain click saves the wall's place in its entry, then
+   * moves with the router, so the page never reloads. A modified click is
+   * left to the browser.
+   */
+  const leaveForVault = useCallback(
+    (href: string) => {
+      const layer = wallLayer.current;
+      if (locRef.current.view === "gallery" && layer?.querySelector("[data-wall]") && !pendingWall.current) {
+        const write = leaveWall(layer.scrollTop, lastTile.current);
+        writeHistory(write.mode, write.axiom, currentUrl(window.location));
+      } else if (locRef.current.view === "rule" && locRef.current.ruleId) {
+        const sheet = document.querySelector<HTMLElement>(".shell-sheet");
+        const panel = sheet?.querySelector<HTMLElement>(".rv-dd[data-panel-rule]");
+        const panelTop = panel?.dataset.panelRule === locRef.current.ruleId ? panel.scrollTop : undefined;
+        const write = leaveRule(window.history.state, locRef.current.ruleId, sheet?.scrollTop ?? 0, panelTop);
+        writeHistory(write.mode, write.axiom, currentUrl(window.location));
+      }
+      router.push(href);
+    },
+    [router],
+  );
+  useEffect(() => {
+    const onClick = (event: globalThis.MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[data-vault-link]") : null;
+      if (!link) return;
+      const url = new URL(link.href);
+      if (url.origin !== window.location.origin) return;
+      event.preventDefault();
+      leaveForVault(`${url.pathname}${url.search}${url.hash}`);
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, [leaveForVault]);
+
   /* After hydration: the real location, which the prerendered HTML could not know. */
   const onReady = useCallback(() => {
     const actual = readLocation();
@@ -529,7 +618,13 @@ export function CatalogApp({ basePath, wall, children }: CatalogAppProps) {
     // The filter is applied in this same commit, before paint: the wall may show (boot-script.ts).
     delete document.documentElement.dataset.filterPending;
     applyHash(window.location.hash);
-  }, [applyHash, commit, readLocation, setWall]);
+    // Back from the Vault: the wall where it was left, with its tile focused.
+    const saved = actual.view === "gallery" && !window.location.hash ? wallToRestore(window.history.state) : null;
+    if (saved) restoreWall(saved);
+    // Back from the Vault to a rule: its reading position, as it was left.
+    const reading = actual.view === "rule" && actual.ruleId ? ruleToRestore(window.history.state, actual.ruleId) : null;
+    if (reading) restoreReading(reading);
+  }, [applyHash, commit, readLocation, restoreReading, restoreWall, setWall]);
 
   /*
    * Stamp the load's entry, one task after mount: the entry Next writes first
@@ -539,7 +634,7 @@ export function CatalogApp({ basePath, wall, children }: CatalogAppProps) {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       const actual = readLocation();
-      const write = stampLoad(actual.view);
+      const write = stampLoad(actual.view, window.history.state);
       writeHistory(write.mode, write.axiom, actual.view === "rule" ? ruleUrl(actual) : currentUrl(window.location));
     }, 0);
     return () => window.clearTimeout(timer);
@@ -637,9 +732,10 @@ export function CatalogApp({ basePath, wall, children }: CatalogAppProps) {
         onExit={exit}
         onHome={onHome}
         onClearDeck={onClearDeck}
+        onVault={leaveForVault}
         hrefFor={hrefFor}
       >
-        <div ref={wallLayer} className="shell-wall" data-hidden={onWall ? undefined : ""} inert={!onWall} onClick={onWallClick}>
+        <div ref={wallLayer} className="shell-wall" data-hidden={onWall ? undefined : ""} inert={!onWall} onClick={onWallClick} onFocus={onWallFocus}>
           {wall}
         </div>
         {/*

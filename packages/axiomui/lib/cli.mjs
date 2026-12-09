@@ -162,13 +162,13 @@ export function parseCommandLine(argv) {
  */
 export function resolveSkills(names, skills) {
   const wanted = new Set();
-  const words = [...skills.flatMap((skill) => [skill.name, ...skill.aliases]), "core", "domains", "all"];
+  const words = [...skills.flatMap((skill) => [skill.name, ...skill.aliases]), "core", "domains", "direction", "all"];
   for (const raw of names) {
     const name = raw.toLowerCase();
     if (name === "all") {
       skills.forEach((skill) => wanted.add(skill.name));
-    } else if (name === "core" || name === "domains" || name === "domain") {
-      const group = name === "core" ? "core" : "domain";
+    } else if (name === "core" || name === "domains" || name === "domain" || name === "direction") {
+      const group = name === "core" ? "core" : name === "direction" ? "direction" : "domain";
       skills.filter((skill) => skill.group === group).forEach((skill) => wanted.add(skill.name));
     } else {
       const skill = skills.find((candidate) => candidate.name === name || candidate.aliases.includes(name));
@@ -180,6 +180,9 @@ export function resolveSkills(names, skills) {
   }
   return skills.filter((skill) => wanted.has(skill.name));
 }
+
+/** @type {Record<CatalogSkill["group"], string>} */
+const groupLabels = { core: "Core", domain: "Domains", direction: "Direction" };
 
 /** @param {string} version */
 function helpText(version) {
@@ -193,8 +196,8 @@ Usage
 
 Skills
   A full name (axiomui-motion), an alias (motion, audit, upgrade), or a group:
-  core, domains, all. With no names, add asks in a terminal and installs the
-  core skills otherwise.
+  core, domains, direction, all. With no names, add asks in a terminal and
+  installs the core skills otherwise.
 
 Options
   -a, --agent <list>  claude, codex, cursor, opencode, gemini, copilot,
@@ -630,8 +633,8 @@ async function add(session, requested) {
         choices: bundle.catalog.skills.map((skill) => ({
           value: skill.name,
           label: skill.name,
-          group: skill.group === "core" ? "Core" : "Domains",
-          hint: skill.group === "core" ? skill.summary : `${plural(skill.ruleCount, "rule")} · ${skill.summary}`,
+          group: groupLabels[skill.group],
+          hint: skill.group === "domain" ? `${plural(skill.ruleCount, "rule")} · ${skill.summary}` : skill.summary,
         })),
         initial: bundle.catalog.skills.filter((skill) => skill.group === "core").map((skill) => skill.name),
       });
@@ -912,7 +915,7 @@ function list(session) {
 
   const width = Math.max(...bundle.catalog.skills.map((skill) => skill.name.length));
   say(session, `${paint.bold(`axiomui ${session.version}`)} · ${plural(bundle.catalog.skills.length, "skill")} bundled`);
-  for (const [group, label] of /** @type {const} */ ([["core", "Core"], ["domain", "Domains"]])) {
+  for (const [group, label] of Object.entries(groupLabels)) {
     say(session, "");
     say(session, paint.bold(label));
     for (const skill of bundle.catalog.skills.filter((candidate) => candidate.group === group)) {

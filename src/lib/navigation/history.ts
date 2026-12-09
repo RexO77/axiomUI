@@ -18,11 +18,18 @@ export type AxiomView = "gallery" | "rule";
 /** Older entries carry only the sheet offset. A wide rule can also have a scrolled reading panel. */
 export type AxiomScroll = { id: string; top: number; panelTop?: number; relatedId?: string };
 
+/** The wall's place when the reader left the catalog (for the Vault): its scroll and the tile last focused. */
+export type AxiomWall = { top: number; tileId?: string };
+
 export type AxiomState = Readonly<{
   view: AxiomView;
   /** Rule entries above the gallery entry in this document. 0: none below (a direct load or a reload). */
   depth: number;
   scroll: AxiomScroll | null;
+  /** Gallery entries only, and only once the reader has left the catalog from them. */
+  wall?: AxiomWall;
+  /** Rule entries only: the reader left the catalog from this rule (for the Vault), so its depth and scroll still hold. */
+  away?: true;
 }>;
 
 export type HistoryMode = "push" | "replace";
@@ -45,25 +52,40 @@ function readScroll(value: unknown): AxiomScroll | null {
   return scroll;
 }
 
+function readWall(value: unknown): AxiomWall | null {
+  if (!record(value) || typeof value.top !== "number" || !Number.isFinite(value.top)) return null;
+  const wall: AxiomWall = { top: Math.max(0, value.top) };
+  if (typeof value.tileId === "string" && value.tileId) wall.tileId = value.tileId;
+  return wall;
+}
+
 /** Our part of an entry, validated. Null when the entry is not ours (a first load, another app). */
 export function readAxiomState(state: unknown): AxiomState | null {
   if (!record(state) || !record(state.axiom)) return null;
   const { view, depth, scroll } = state.axiom;
   if (view !== "gallery" && view !== "rule") return null;
+  const wall = view === "gallery" ? readWall(state.axiom.wall) : null;
+  const away = view === "rule" && state.axiom.away === true;
   return {
     view,
     depth: view === "rule" && Number.isInteger(depth) && (depth as number) > 0 ? (depth as number) : 0,
     scroll: readScroll(scroll),
+    ...(wall ? { wall } : {}),
+    ...(away ? { away: true as const } : {}),
   };
 }
 
 /** The whole first argument to pushState/replaceState: a fresh object with only our key. */
 export function historyEntry(axiom: AxiomState): { axiom: AxiomState } {
+  const wall = axiom.view === "gallery" ? readWall(axiom.wall) : null;
+  const away = axiom.view === "rule" && axiom.away === true;
   return {
     axiom: {
       view: axiom.view,
       depth: axiom.view === "rule" ? Math.max(0, Math.trunc(axiom.depth)) : 0,
       scroll: readScroll(axiom.scroll),
+      ...(wall ? { wall } : {}),
+      ...(away ? { away: true as const } : {}),
     },
   };
 }
@@ -142,8 +164,50 @@ export function saveScroll(current: unknown, id: string, top: number, panelTop?:
  * be overwritten early). A rule URL is stamped depth 0 even when a reload kept
  * a deeper entry: nothing is below it in this document any more.
  */
-export function stampLoad(view: AxiomView): HistoryWrite {
-  return { mode: "replace", axiom: view === "rule" ? { view: "rule", depth: 0, scroll: null } : galleryState };
+export function stampLoad(view: AxiomView, current?: unknown): HistoryWrite {
+  if (view === "rule") {
+    // Back from the Vault to a rule is not a reload: the entries below are this
+    // document's, so the depth and reading position the reader left still hold.
+    const state = readAxiomState(current);
+    if (state?.view === "rule" && state.away) return { mode: "replace", axiom: { view: "rule", depth: state.depth, scroll: state.scroll } };
+    return { mode: "replace", axiom: { view: "rule", depth: 0, scroll: null } };
+  }
+  // A wall entry keeps the place it was left at, so Back to it from the Vault, again, still lands there.
+  const wall = readAxiomState(current)?.wall;
+  return { mode: "replace", axiom: wall ? { ...galleryState, wall } : galleryState };
+}
+
+/**
+ * Leaving the catalog from the wall (for the Vault): the gallery entry keeps
+ * the wall's scroll and the tile last focused, which the wall restores when
+ * Back returns to it.
+ */
+export function leaveWall(top: number, tileId?: string | null): HistoryWrite {
+  return { mode: "replace", axiom: { ...galleryState, wall: { top: Math.max(0, Math.round(top)), ...(tileId ? { tileId } : {}) } } };
+}
+
+/**
+ * Leaving the catalog from a rule (for the Vault): the rule entry keeps its
+ * depth and takes the reading position at this moment, and is marked away so
+ * the load stamp on the way back keeps them instead of resetting.
+ */
+export function leaveRule(current: unknown, id: string, top: number, panelTop?: number): HistoryWrite {
+  const state = readAxiomState(current);
+  return {
+    mode: "replace",
+    axiom: { view: "rule", depth: state?.view === "rule" ? state.depth : 0, scroll: readScroll({ id, top: Math.round(top), panelTop: panelTop === undefined ? undefined : Math.round(panelTop) }), away: true },
+  };
+}
+
+/** A rule's reading position to put back, only when the reader left the catalog from that rule. */
+export function ruleToRestore(state: unknown, ruleId: string): AxiomScroll | null {
+  const axiom = readAxiomState(state);
+  return axiom?.view === "rule" && axiom.away && axiom.scroll?.id === ruleId ? axiom.scroll : null;
+}
+
+/** The wall's saved place in an entry, if the reader left the catalog from it. */
+export function wallToRestore(state: unknown): AxiomWall | null {
+  return readAxiomState(state)?.wall ?? null;
 }
 
 /** On popstate: the scroll to restore, only when the entry's scroll belongs to the rule shown. */

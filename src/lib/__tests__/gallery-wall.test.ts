@@ -30,6 +30,7 @@ const shell: ShellApi = {
   exit: noop,
   home: noop,
   clearDeck: noop,
+  openVault: noop,
   hrefFor: (id) => `/docs/rules/${id}`,
   peek: { current: null },
   sheet: { current: null },

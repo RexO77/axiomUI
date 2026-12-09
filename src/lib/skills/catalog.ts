@@ -1,5 +1,6 @@
 import { categories, rules, type Rule } from "@/data/ui-logic";
 import { siteConfig } from "@/lib/site";
+import { genres } from "@/lib/skills/genres";
 
 /**
  * The agent skills Axiom UI ships: names, triggers, summaries and which rules each
@@ -11,8 +12,8 @@ import { siteConfig } from "@/lib/site";
  * `deep-dives`, so the modal can list skills without pulling the prose in.
  */
 
-export type SkillGroup = "core" | "domain";
-export type SkillTemplate = "axiomui" | "axiomui-website-upgrade" | "axiomui-audit" | "domain";
+export type SkillGroup = "core" | "domain" | "direction";
+export type SkillTemplate = "axiomui" | "axiomui-website-upgrade" | "axiomui-audit" | "domain" | "axiomui-direction" | "genre";
 
 export type SkillSpec = {
   name: string;
@@ -27,9 +28,11 @@ export type SkillSpec = {
   template: SkillTemplate;
   /** Domain skills only: the category the skill is built from. */
   categoryId: string | null;
+  /** Genre skills only: the genre in `genres.ts` the skill is built from. */
+  genreId: string | null;
   /** Domain skills only: the opening paragraph of SKILL.md. */
   lead: string | null;
-  /** Rules this skill is home to, in data order. Core skills are home to none. */
+  /** Rules this skill is home to, in data order. Core skills are home to none; a genre skill's are the rules its playbook cites. */
   homeRuleIds: string[];
   /** Rules from other categories that a domain skill also carries. */
   crossListedRuleIds: string[];
@@ -44,7 +47,7 @@ export const skillsTreeUrl = `${skillsRepoUrl}/tree/main/skills`;
 export const skillsCliCommand = `npx skills add ${skillsRepo}`;
 
 /** Words the CLI accepts in place of skill names. Aliases must not collide with these. */
-export const skillGroupWords = ["core", "domains", "all"] as const;
+export const skillGroupWords = ["core", "domains", "direction", "all"] as const;
 
 /**
  * Tags, and named rules a tag cannot reach, that pull a rule filed under
@@ -177,6 +180,7 @@ const coreSkills: SkillSpec[] = [
     aliases: ["rules", "router"],
     template: "axiomui",
     categoryId: null,
+    genreId: null,
     lead: null,
     homeRuleIds: [],
     crossListedRuleIds: [],
@@ -192,6 +196,7 @@ const coreSkills: SkillSpec[] = [
     aliases: ["upgrade", "playbook"],
     template: "axiomui-website-upgrade",
     categoryId: null,
+    genreId: null,
     lead: null,
     homeRuleIds: [],
     crossListedRuleIds: [],
@@ -207,6 +212,7 @@ const coreSkills: SkillSpec[] = [
     aliases: ["audit", "review"],
     template: "axiomui-audit",
     categoryId: null,
+    genreId: null,
     lead: null,
     homeRuleIds: [],
     crossListedRuleIds: [],
@@ -227,6 +233,7 @@ const domainSkills: SkillSpec[] = categories.flatMap((category) => {
       ...copy,
       template: "domain" as const,
       categoryId: category.id,
+      genreId: null,
       homeRuleIds: ruleIdsInCategory(category.id),
       crossListedRuleIds: crossListedFor(category.id),
       crossListedNote: crossListing[category.id]?.note ?? null,
@@ -234,8 +241,42 @@ const domainSkills: SkillSpec[] = categories.flatMap((category) => {
   ];
 });
 
-/** Every skill, core first, then one per category in data order. */
-export const skillCatalog: SkillSpec[] = [...coreSkills, ...domainSkills];
+const genreSkills: SkillSpec[] = genres.map((genre) => ({
+  name: `axiomui-${genre.id}`,
+  group: "direction" as const,
+  title: genre.name,
+  summary: genre.summary,
+  description: genre.description,
+  aliases: genre.aliases,
+  template: "genre" as const,
+  categoryId: null,
+  genreId: genre.id,
+  lead: null,
+  homeRuleIds: rules.filter((rule) => genre.ruleIds.includes(rule.id)).map((rule) => rule.id),
+  crossListedRuleIds: [],
+  crossListedNote: null,
+}));
+
+/** The point of contact: reads the product and its market, picks a genre and a language, then routes. */
+const directionSkill: SkillSpec = {
+  name: "axiomui-direction",
+  group: "direction",
+  title: "Design direction",
+  summary: "Reads the product and its market, picks a design language that fits, then routes the build.",
+  description:
+    "The starting point for giving an interface taste that fits its market. Reads the product, its audience and its competitors, sorts each surface into a genre (SaaS app, marketing site, storefront, docs or editorial, portfolio), picks one design language per genre, records it in DESIGN.md and routes the build to the matching genre playbook and companion skills. Use when starting a new UI, when a site or app looks generic or like a template, when asked to give it a point of view, make it look premium or match its market, or before a redesign. To fix an existing page against rules, use axiomui-website-upgrade only if it is installed; otherwise apply the included playbooks.",
+  aliases: ["curate", "taste"],
+  template: "axiomui-direction",
+  categoryId: null,
+  genreId: null,
+  lead: null,
+  homeRuleIds: [],
+  crossListedRuleIds: [],
+  crossListedNote: null,
+};
+
+/** Every skill: core, then one per category in data order, then direction and one per genre. */
+export const skillCatalog: SkillSpec[] = [...coreSkills, ...domainSkills, directionSkill, ...genreSkills];
 
 /** Categories with no authored domain copy. The catalog test asserts this is empty. */
 export const categoriesWithoutSkill = categories
@@ -251,10 +292,18 @@ export function skillDescription(skill: SkillSpec): string {
   return skill.description.replaceAll("{{ruleCount}}", String(rules.length));
 }
 
-/** Every rule a skill carries: all of them for core skills, home plus cross-listed for a domain. */
+/**
+ * Every rule a skill carries: all of them for core skills, home plus
+ * cross-listed for a domain, the cited rules for a genre, and every genre's
+ * cited rules for the direction router.
+ */
 export function skillRules(skill: SkillSpec): Rule[] {
   if (skill.group === "core") {
     return rules;
+  }
+  if (skill.template === "axiomui-direction") {
+    const cited = new Set(genres.flatMap((genre) => genre.ruleIds));
+    return rules.filter((rule) => cited.has(rule.id));
   }
   const ids = new Set([...skill.homeRuleIds, ...skill.crossListedRuleIds]);
   return rules.filter((rule) => ids.has(rule.id));

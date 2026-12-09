@@ -92,7 +92,7 @@ describe("rail columns", () => {
   });
 
   it("reads the strip region from the geometry constants", () => {
-    expect([STRIP_TOP, STRIP_BOTTOM]).toEqual([60, 128]);
+    expect([STRIP_TOP, STRIP_BOTTOM]).toEqual([60, 168]);
     for (const selector of [".rail-region", ".rail-list"]) {
       expect([pixels(block(selector), "top"), pixels(block(selector), "bottom")], selector).toEqual([STRIP_TOP, STRIP_BOTTOM]);
     }

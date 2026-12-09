@@ -229,3 +229,6 @@ export function searchRules(rawQuery: string): SearchHit[] {
     hits.sort((a, b) => b.hit.score - a.hit.score || a.order - b.order);
     return hits.map(({ hit }) => hit);
 }
+
+/** The same word normalisation, for the site's other indexes (the Vault's), so a query matches the same way everywhere. */
+export const searchWords = words;

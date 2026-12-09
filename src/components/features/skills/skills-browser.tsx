@@ -4,8 +4,9 @@ import { useId, useRef, useState, type ReactNode, type Ref } from "react";
 
 import { categoryShort } from "@/data/taxonomy";
 import { CategoryIcon } from "@/components/ui/category-icon";
-import { ArrowRight, ArrowUpRight, ChevronDown, Download, Layers, Pencil, Search, SquareTerminal } from "@/components/ui/icons";
+import { ArrowRight, ArrowUpRight, ChevronDown, CreditCard, Download, FileText, Layers, LayoutGrid, Monitor, Palette, Pencil, Search, SquareTerminal, Users } from "@/components/ui/icons";
 import { skillCatalog, skillRules, skillsTreeUrl, type SkillSpec } from "@/lib/skills/catalog";
+import { findGenre, genres } from "@/lib/skills/genres";
 
 import { SkillInstallCommand } from "./skill-install-command";
 
@@ -19,6 +20,11 @@ const tasks: Record<string, { title: string; description: string; prompt: string
     title: "Design audit",
     description: "Get a prioritized review of an existing interface. Each finding names the location, the rule it breaks and a suggested fix.",
     prompt: "Review this signup form. Cite the rule behind each finding and leave the code as it is.",
+  },
+  "axiomui-direction": {
+    title: "Design direction",
+    description: "Have your agent read the product and its competitors, pick a design language that fits its market, record it in DESIGN.md and route the build.",
+    prompt: "Give this product a design direction that fits its market, then apply it to the homepage.",
   },
   "axiomui-website-upgrade": {
     title: "Website upgrade",
@@ -42,7 +48,16 @@ const domainPrompts: Record<string, string> = {
 const groups = [
   { label: "By task", items: skillCatalog.filter(skill => skill.group === "core") },
   { label: "By topic", items: skillCatalog.filter(skill => skill.group === "domain") },
+  { label: "By product", items: skillCatalog.filter(skill => skill.group === "direction") },
 ];
+
+const genreIcons: Record<string, typeof Layers> = {
+  saas: LayoutGrid,
+  marketing: Monitor,
+  commerce: CreditCard,
+  content: FileText,
+  portfolio: Users,
+};
 
 function labelOf(skill: SkillSpec) {
   return (skill.categoryId && categoryShort[skill.categoryId]) || tasks[skill.name]?.title || skill.title;
@@ -50,7 +65,12 @@ function labelOf(skill: SkillSpec) {
 
 function SkillMark({ skill }: { skill?: SkillSpec }) {
   if (skill?.categoryId) return <CategoryIcon categoryId={skill.categoryId} className="size-4" />;
-  const Icon = !skill ? SquareTerminal : skill.template === "axiomui-audit" ? Search : skill.template === "axiomui-website-upgrade" ? Pencil : Layers;
+  const Icon = !skill ? SquareTerminal
+    : skill.genreId ? genreIcons[skill.genreId] ?? Layers
+    : skill.template === "axiomui-direction" ? Palette
+    : skill.template === "axiomui-audit" ? Search
+    : skill.template === "axiomui-website-upgrade" ? Pencil
+    : Layers;
   return <Icon aria-hidden="true" />;
 }
 
@@ -68,7 +88,7 @@ export function SkillsBrowser({ closeButton, headingRef, onPreview, announce, sk
   const details = useRef<HTMLDivElement>(null);
   const skill = skillCatalog.find(item => item.name === selected);
   const task = skill && tasks[skill.name];
-  const prompt = task?.prompt ?? (skill?.categoryId && domainPrompts[skill.categoryId]);
+  const prompt = task?.prompt ?? (skill?.categoryId && domainPrompts[skill.categoryId]) ?? (skill?.genreId && findGenre(skill.genreId)?.prompt);
   function choose(name: string) {
     setSelected(name);
     details.current?.scrollTo({ top: 0 });
@@ -116,7 +136,10 @@ export function SkillsBrowser({ closeButton, headingRef, onPreview, announce, sk
         </label>
         <div className="skill-details" ref={details} role="region" aria-labelledby="skill-detail-title">
           <div className="skill-overview">
-            <div className="skill-meta"><SkillMark skill={skill} />{skill ? `${skillRules(skill).length} rules` : "Interactive installer"}</div>
+            <div className="skill-meta"><SkillMark skill={skill} />{!skill ? "Interactive installer"
+              : skill.template === "axiomui-direction" ? `${genres.length} genre playbooks`
+              : skill.genreId ? `${skillRules(skill).length} cited rules`
+              : `${skillRules(skill).length} rules`}</div>
             <h3 id="skill-detail-title">{skill ? labelOf(skill) : "Choose in terminal"}</h3>
             <p>{task?.description ?? skill?.summary ?? "Run the installer to choose which skills to add and which coding agents can use them."}</p>
           </div>

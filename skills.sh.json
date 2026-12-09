@@ -24,6 +24,18 @@
         "axiomui-mobile"
       ],
       "title": "Domains"
+    },
+    {
+      "description": "Picks a design language that fits the product and its market, then routes the build. The router carries every genre playbook; each genre also installs alone.",
+      "skills": [
+        "axiomui-direction",
+        "axiomui-saas",
+        "axiomui-marketing",
+        "axiomui-commerce",
+        "axiomui-content",
+        "axiomui-portfolio"
+      ],
+      "title": "Direction"
     }
   ]
 }

@@ -2,7 +2,7 @@
 "use client";
 
 /*
- * The deep dive, Related rules, and Before you ship.
+ * The deep dive, Related rules (then From the Vault), and Before you ship.
  *
  * The prose arrives as props: the rule page renders this component on the
  * server with the landing rule's payload, and the rule view renders it for
@@ -29,6 +29,7 @@ import { useShell } from "@/components/shell/shell-context";
 import { proseLoader, useProse, type ProseState } from "@/lib/prose-loader";
 import { PROSE_HEADINGS, type RuleProse } from "@/lib/rule-prose-types";
 import { Prose } from "./prose";
+import { FromVault } from "./from-vault";
 import { Related } from "./related";
 
 /** The deep dive's element id: the header's toggle controls it. */
@@ -261,6 +262,7 @@ export function Inspector({ ruleId, prose }: InspectorProps) {
           <DeepDive ruleId={ruleId} state={state} />
         </div>
         <Related ruleId={ruleId} />
+        <FromVault ruleId={ruleId} />
       </div>
       {state.status === "ready" ? <ShipCheck prose={state.prose} /> : null}
     </>
