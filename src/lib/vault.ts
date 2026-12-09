@@ -172,7 +172,3 @@ export function lastModified(entries: readonly VaultEntry[]): IsoDate {
   }
   return newest as IsoDate;
 }
-
-/** The index shows a shelf in full up to this many entries (all of Start here), then its first `INDEX_PREVIEW` and a link. */
-export const INDEX_LIMIT = 9;
-export const INDEX_PREVIEW = 6;

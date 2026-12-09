@@ -40,9 +40,6 @@
   .rail-row:hover { background: var(--ax-hover); color: var(--ax-ink); }
 }
 .rail-row:active { background: var(--ax-press); }
-/* The Vault row: its count rides the label's right edge once the rail opens,
-   and on the Vault it is the current page, lit like the current rule. */
-.rail-vault-row .rail-row-label { flex: 1; display: flex; align-items: center; gap: 8px; }
 .rail-row[aria-current] { color: var(--ax-ink); background: var(--ax-raised); box-shadow: var(--ax-shadow-item); }
 
 .rail-row-label {

@@ -2,8 +2,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { VaultBar, VaultEntries, VaultHead } from "@/components/vault/vault-shelf";
+import { VaultBack } from "@/components/vault/vault-back";
+import { VaultEntries, VaultShelfSection } from "@/components/vault/vault-shelf";
 import { vaultShelves } from "@/data/vault";
+import { loadVaultArtwork } from "@/lib/vault-artwork";
 import { shelfById, shelfEntries } from "@/lib/vault";
 import { vaultShelfJsonLd, vaultShelfMetadata } from "@/lib/vault-seo";
 
@@ -28,16 +30,28 @@ export default async function VaultShelfRoute({ params }: Props) {
   const shelf = shelfById(id);
   if (!shelf) notFound();
   const entries = shelfEntries(shelf);
+  const artwork = await loadVaultArtwork(entries);
   return (
     <div className="vt">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(vaultShelfJsonLd(shelf)) }} />
-      <VaultBar current={shelf.title} />
-      <div className="vt-page" data-shelf={shelf.id}>
-        <VaultHead title={shelf.title} count={entries.length} intro={shelf.blurb} />
-        <section className="vt-block" aria-label={shelf.title}>
-          <VaultEntries shelf={shelf} entries={entries} />
-        </section>
-      </div>
+      {["books", "people", "podcasts"].includes(shelf.id) ? (
+        <div className="vt-collection">
+          <VaultBack shelf={shelf.id} />
+          <VaultShelfSection shelf={shelf} entries={entries} artwork={artwork} standalone />
+        </div>
+      ) : (
+        <div className="vt-page" data-shelf={shelf.id}>
+          <VaultBack shelf={shelf.id} />
+          <header className="vt-head">
+            <h1 className="vt-name">{shelf.title}</h1>
+            <p className="vt-role">{entries.length} {entries.length === 1 ? "entry" : "entries"}</p>
+            <p className="vt-why vt-intro">{shelf.blurb}</p>
+          </header>
+          <section className="vt-block" aria-label={shelf.title}>
+            <VaultEntries shelf={shelf} entries={entries} artwork={artwork} />
+          </section>
+        </div>
+      )}
     </div>
   );
 }

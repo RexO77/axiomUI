@@ -1,7 +1,7 @@
 // design-system: strict
 "use client";
 
-import { memo, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { memo, useContext, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { collections, railCategories, type RailCategory } from "@/data/taxonomy";
@@ -9,7 +9,7 @@ import { useVisited } from "@/lib/catalog/stores";
 import { prefersReducedMotion } from "@/lib/media";
 import type { CatalogRoutes } from "@/lib/navigation/routes";
 import { useWall, wallDefaults } from "@/components/gallery/wall-context";
-import { useShell, type InputOrigin, type PeekHandle } from "./shell-context";
+import { ShellContext, type InputOrigin, type PeekHandle } from "./shell-context";
 
 const RUN_PITCH = 6;
 /** --ease-out-strong; WAAPI cannot read a custom property. */
@@ -94,19 +94,19 @@ const skipWhileHidden = (a: ListProps, b: ListProps) => Boolean(a.hidden && b.hi
  */
 function ShowOnly({ prefix, routes }: { prefix: string; routes: CatalogRoutes }) {
   const wall = useWall();
-  const { view, exit } = useShell();
+  const shell = useContext(ShellContext);
   const apply = (collection: string | null, origin: InputOrigin) => {
-    if (wall.setFilter === wallDefaults.setFilter) {
+    if (!shell || wall.setFilter === wallDefaults.setFilter) {
       window.location.assign(routes.galleryHref(collection ? { collection } : {}));
       return;
     }
     // Like the wall's own collection links: the wall starts at the top and announces the result.
-    if (view === "gallery") {
+    if (shell.view === "gallery") {
       wall.setFilter({ q: "", collection }, { reveal: true });
       return;
     }
     wall.queueFilter({ q: "", collection }, { reveal: true });
-    exit(origin);
+    shell.exit(origin);
   };
   return (
     <>

@@ -4,17 +4,13 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { PhoneVaultRow } from "@/components/shell/phone-vault-row";
-import { RailVaultRow } from "@/components/shell/rail-vault-row";
-import { VaultMenu } from "@/components/vault/vault-menu";
-import { VaultRail } from "@/components/vault/vault-rail";
-import { VaultEntries, VaultHead, VaultShelfSection } from "@/components/vault/vault-shelf";
+import { VaultLink as VaultNavigationLink } from "@/components/shell/vault-link";
+import { VaultEntries, VaultShelfSection } from "@/components/vault/vault-shelf";
+import artSources from "@/data/vault-artwork/sources.json";
 import { ruleSources } from "@/data/rule-sources";
 import { ruleAliases, rules } from "@/data/ui-logic";
 import { mediaFormats, vaultEntries, vaultKinds, vaultShelves, type VaultEntry, type VaultLink, type VaultName } from "@/data/vault";
 import {
-  INDEX_LIMIT,
-  INDEX_PREVIEW,
   entryHref,
   entryKindLabel,
   entryShelfId,
@@ -96,7 +92,7 @@ describe("vault identity and references", () => {
   });
 
   it("keeps the shelf order the owner set, with no empty shelf and no shelf id that is also an entry id under it", () => {
-    expect(vaultShelves.map((shelf) => shelf.id)).toEqual(["start", "people", "work", "books", "channels", "podcasts", "newsletters"]);
+    expect(vaultShelves.map((shelf) => shelf.id)).toEqual(["books", "people", "podcasts", "start", "work", "channels", "newsletters"]);
     for (const shelf of vaultShelves) {
       expect(shelf.id).toMatch(SLUG);
       expect(shelfEntries(shelf).length, shelf.id).toBeGreaterThan(0);
@@ -304,51 +300,49 @@ describe("vault dates and books", () => {
   });
 });
 
-describe("vault shelves as type", () => {
-  const books = vaultShelves.find((shelf) => shelf.id === "books")!;
-  const entries = shelfEntries(books).slice(0, 3);
-
-  it("sets entries without an image as lines of type, never empty frames", () => {
-    const html = renderToStaticMarkup(createElement(VaultEntries, { shelf: books, entries }));
-    expect(html).toContain('data-list=""');
-    expect(html).not.toContain("vt-frame");
-    for (const entry of entries) expect(html).toContain(`>${entry.take}<`);
+describe("vault preview cards", () => {
+  it("resolves each credited image to a local WebP for its entry", () => {
+    for (const [id, source] of Object.entries(artSources)) {
+      const entry = byId.get(id)!;
+      expect(entry, id).toBeDefined();
+      const file = path.join(process.cwd(), "src/data/vault-artwork", entryShelfId(entry), id + ".webp");
+      expect(readFileSync(file).subarray(8, 12).toString(), id).toBe("WEBP");
+      expect(source.trim(), id).not.toBe("");
+    }
+    for (const entry of vaultEntries.filter((entry) => entry.kind === "book" || (entry.kind === "media" && entry.format === "podcast"))) {
+      expect(Object.hasOwn(artSources, entry.id), entry.id).toBe(true);
+    }
   });
 
-  it("gives the wall's card to a shelf once an entry has an image", () => {
-    const image = { src: "/vault/cover.webp", width: 600, height: 900, alt: "A cover", credit: "Its publisher" } as const;
-    const html = renderToStaticMarkup(createElement(VaultEntries, { shelf: books, entries: [{ ...entries[0], image }, ...entries.slice(1)] }));
-    expect((html.match(/class="vt-card"/g) ?? []).length).toBe(entries.length);
+  it("renders a cover and a text fallback as links to the original destinations", () => {
+    const shelf = vaultShelves.find((shelf) => shelf.id === "books")!;
+    const entries = shelfEntries(shelf).slice(0, 2);
+    const artwork = new Map([[entries[0].id, { src: "/_next/static/media/book.webp", width: 320, height: 480 }]]);
+    const html = renderToStaticMarkup(createElement(VaultEntries, { shelf, entries, artwork, horizontal: true }));
+    expect(html).toContain('data-shelf-track="books"');
+    expect(html).toContain('src="/_next/static/media/book.webp"');
+    expect(html).toContain(`class="vt-take">${entries[1].take}<`);
+    for (const entry of entries) expect(html).toContain(`href="${entryHref(entry)}"`);
   });
 });
 
-describe("vault counts on screen", () => {
-  const numbers = (html: string) => [...html.matchAll(/data-count="">(\d+)/g)].map((match) => Number(match[1]));
-
-  it("counts every entry once, works included", () => {
+describe("Vault shelves", () => {
+  it("links straight to the collection on desktop and phone, without the aggregate count", () => {
     expect(vaultCount).toBe(vaultEntries.length);
+    for (const phone of [false, true]) {
+      const html = renderToStaticMarkup(createElement(VaultNavigationLink, { phone }));
+      expect(html).toContain('href="/vault"');
+      expect(html).not.toContain(`>${vaultCount}<`);
+    }
   });
 
-  it("shows the computed count on the rail row, the phone row and the page head", () => {
-    expect(renderToStaticMarkup(createElement(RailVaultRow, { expanded: true, current: false }))).toContain(`<span class="rail-count">${vaultCount}</span>`);
-    expect(renderToStaticMarkup(createElement(PhoneVaultRow))).toContain(`<span class="phone-jump-count">${vaultCount}</span>`);
-    expect(renderToStaticMarkup(createElement(VaultHead, { title: "Vault", count: vaultCount, intro: "" }))).toContain(`>${vaultCount} entries<`);
-  });
-
-  it("shows each shelf's own count in its section head, the rail and the phone menu", () => {
+  it("renders every entry under its shelf heading", () => {
     for (const shelf of vaultShelves) {
       const entries = shelfEntries(shelf);
-      const html = renderToStaticMarkup(createElement(VaultShelfSection, { shelf, entries }));
-      expect(numbers(html)[0], shelf.id).toBe(entries.length);
-      const rows = (html.match(/class="vt-row vt-item"/g) ?? []).length;
-      expect(rows, shelf.id).toBe(entries.length > INDEX_LIMIT ? INDEX_PREVIEW : entries.length);
-      if (entries.length > INDEX_LIMIT) expect(html).toContain(`See all ${entries.length}`);
-      // Only mixed shelves name each entry's kind.
-      expect(html.includes(`>${entryKindLabel(entries[0])} · `), shelf.id).toBe(!isKindShelf(shelf));
+      const html = renderToStaticMarkup(createElement(VaultShelfSection, { shelf, entries, artwork: new Map() }));
+      expect(html).toContain(`data-shelf-track="${shelf.id}"`);
+      expect((html.match(/data-entry="/g) ?? []).length, shelf.id).toBe(entries.length);
+      expect(html.includes(`class="vt-chip">${entryKindLabel(entries[0])}<`), shelf.id).toBe(!isKindShelf(shelf));
     }
-    const shelfCounts = vaultShelves.map((shelf) => shelfEntries(shelf).length);
-    expect(numbers(renderToStaticMarkup(createElement(VaultRail, { open: true, currentShelf: null, exact: false })))).toEqual(shelfCounts);
-    const menu = renderToStaticMarkup(createElement(VaultMenu, { session: { isOpen: () => true, returnTo: () => null }, currentShelf: null, onIndex: true, onClose: () => {}, onNavigate: () => {}, foot: null }));
-    expect(numbers(menu)).toEqual([vaultCount, ...shelfCounts]);
   });
 });

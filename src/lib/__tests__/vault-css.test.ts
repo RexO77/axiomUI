@@ -3,12 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { PHONE_QUERY } from "@/lib/media";
 
-/**
- * "A Vault card sits on the wall's grid" is a claim, so it is checked: the
- * Vault's gutters start, step at the sheet's 1280px width and narrow on
- * phones exactly as the wall's do, its frame is the wall's height, and its
- * press is the wall's press.
- */
+/** Vault cards use a compact track with the gallery's gutters and press. */
 
 const read = (file: string) => readFileSync(path.join(process.cwd(), file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 const gallery = read("src/components/gallery/gallery.css");
@@ -30,8 +25,6 @@ function gutters(css: string, opener: string, prefix: string): Record<string, st
   return Object.fromEntries([...body.matchAll(new RegExp(`--${prefix}-([\\w-]+): ([^;]+);`, "g"))].map((match) => [match[1], match[2].trim()]));
 }
 
-const custom = (css: string, prefix: string, name: string) => css.match(new RegExp(`--${prefix}-${name}: ([^;]+);`))?.[1];
-
 describe("vault cards sit on the wall's grid", () => {
   it("declares the wall's gutters as its initial values", () => {
     const wall = initials(gallery, "gw");
@@ -51,11 +44,8 @@ describe("vault cards sit on the wall's grid", () => {
     expect(gutters(vault, phone, "vt")).toEqual(wall);
   });
 
-  it("uses the wall's track, frame height and press", () => {
-    const track = "repeat(auto-fill, minmax(min(256px, 100%), 1fr))";
-    expect(gallery).toContain(`grid-template-columns: ${track}`);
-    expect(vault).toContain(`grid-template-columns: ${track}`);
-    expect(custom(vault, "vt", "frame-h")).toBe(custom(gallery, "gw", "frame-h"));
+  it("uses a compact card track and the wall's press", () => {
+    expect(vault).toContain("grid-template-columns: repeat(auto-fill, minmax(min(172px, 100%), 1fr))");
     const press = (css: string, selector: string) => css.match(new RegExp(`${selector.replace(".", "\\.")}:active \\{ scale: ([\\d.]+); \\}`))?.[1];
     expect(press(vault, ".vt-frame")).toBe(press(gallery, ".gw-frame"));
   });

@@ -3,13 +3,13 @@
 
 /*
  * The Vault's frame: the catalog's shell, with the Vault in the middle. The
- * same rail (its middle region lists the shelves), the same sheet, the same
+ * same rule navigation, the same sheet, the same
  * phone bar and menu anatomy, the same palette. It owns no history of its
  * own: every move is a Next navigation, so Back and Forward are the
  * browser's.
  *
  * - The sheet scrolls, not the document, so the browser restores nothing:
- *   each Vault URL's sheet position is kept in memory and put back on Back
+ *   each Vault visit's sheet position is kept in memory and put back on Back
  *   and Forward, even after a trip through the catalog; a new page starts at
  *   the top, or at its fragment.
  * - Keys: ⌘K and `/` open the palette, `[` toggles the rail. Choosing a rule
@@ -26,6 +26,10 @@ import { shellVars } from "@/components/shell/geometry";
 import { useInputOrigin } from "@/components/shell/input-origin";
 import { InstallMenuRow, useSkillsDialog, type SkillsDialogComponent } from "@/components/shell/install-row";
 import { useModalSession } from "@/components/shell/modal";
+import { PhoneMenu } from "@/components/shell/phone-menu";
+import { RuleNavigation } from "@/components/shell/rail";
+import type { PeekHandle } from "@/components/shell/shell-context";
+import { SidebarList } from "@/components/shell/sidebar-list";
 import { RailFrame } from "@/components/shell/rail-frame";
 import { ThemeRow } from "@/components/shell/theme-row";
 import { ChevronDown, Search } from "@/components/ui/icons";
@@ -33,23 +37,19 @@ import { PHONE_QUERY, useMediaQuery } from "@/lib/media";
 import { shortcutAction } from "@/lib/navigation/keyboard";
 import { memoryStore } from "@/lib/navigation/memory";
 import { routes } from "@/lib/navigation/routes";
-import { VAULT_BASE, shelfById, shelfEntries, shelfHref, vaultCount } from "@/lib/vault";
+import { VAULT_BASE } from "@/lib/vault";
 
-import { VaultMenu } from "./vault-menu";
-import { VaultRail } from "./vault-rail";
+const Peek = dynamic(() => import("@/components/shell/peek").then((mod) => mod.Peek), { ssr: false });
 
 /* The palette and the rule previews behind it load when it first opens. */
 const Palette = dynamic(() => import("@/components/shell/palette").then((mod) => mod.Palette), { ssr: false });
 
 const singleKeysSnapshot = () => memoryStore.getSnapshot().prefs.singleKeys;
 
-/*
- * The sheet's position per Vault URL, and the path the last Back or Forward
- * landed on. Both live at module scope: a trip into the catalog unmounts
- * VaultApp, and the instance that mounts on the way back must still find the
- * position it left and know it arrived by history rather than by a link.
- */
-const positions = new Map<string, number>();
+// Keep each visit's position across client navigations, including trips through the catalog.
+type VaultVisit = { top: number; rows: Map<string, number>; focus?: { shelf: string; href: string } };
+const visits = new Map<string, VaultVisit>();
+let visitNumber = 0;
 let poppedTo: string | null = null;
 if (typeof window !== "undefined") {
   window.addEventListener("popstate", () => {
@@ -59,17 +59,21 @@ if (typeof window !== "undefined") {
 const isPlainClick = (event: MouseEvent) =>
   event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
-/** Where a Vault path sits: the shelf in view, and whether that shelf's own page is shown. */
-export function vaultLocation(pathname: string): { shelf: string | null; exact: boolean; index: boolean } {
-  const parts = pathname.slice(VAULT_BASE.length).split("/").filter(Boolean);
-  const shelf = parts[0] && shelfById(parts[0]) ? parts[0] : null;
-  return { shelf, exact: parts.length === 1 && shelf !== null, index: parts.length === 0 };
+/** A card can appear on several shelves. Remember the link inside its own shelf. */
+function rememberShelfLink(event: MouseEvent<HTMLElement>) {
+  if (!isPlainClick(event) || !(event.target instanceof Element)) return;
+  const link = event.target.closest<HTMLAnchorElement>("a[href]");
+  const shelf = link?.closest<HTMLElement>("[data-shelf]")?.dataset.shelf;
+  const visit = visits.get(window.history.state?.vaultVisit);
+  const href = link?.getAttribute("href");
+  if (visit && shelf && href && link?.origin === window.location.origin) visit.focus = { shelf, href };
 }
 
 export function VaultApp({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const where = vaultLocation(pathname);
+  const previousPage = useRef(pathname);
+  const peek = useRef<PeekHandle | null>(null);
   const phone = useMediaQuery(PHONE_QUERY);
   const singleKeys = useSyncExternalStore(memoryStore.subscribe, singleKeysSnapshot, () => true);
   const { inputOrigin, keyboardOrigin } = useInputOrigin();
@@ -105,7 +109,7 @@ export function VaultApp({ children }: { children: ReactNode }) {
   }, [closeModal, modalKind, returnInstead]);
 
   /*
-   * The sheet's position per URL. A push starts at the top (or its fragment,
+   * The sheet's position per history entry. A push starts at the top (or its fragment,
    * which Next scrolls to); Back and Forward put the position back, including
    * after a trip through the catalog remounted this component.
    */
@@ -114,22 +118,43 @@ export function VaultApp({ children }: { children: ReactNode }) {
     if (!el) return;
     const pop = poppedTo === pathname;
     poppedTo = null;
-    if (pop) el.scrollTop = positions.get(pathname) ?? 0;
+    const state = window.history.state;
+    const pushed = !pop && previousPage.current !== pathname;
+    const key = !pushed && state?.vaultVisit && visits.has(state.vaultVisit) ? state.vaultVisit : `${performance.timeOrigin}-${++visitNumber}`;
+    if (key !== state?.vaultVisit) {
+      window.history.replaceState({ ...state, vaultVisit: key, vaultFrom: pushed ? previousPage.current : state?.vaultFrom }, "");
+    }
+    previousPage.current = pathname;
+    const visit: VaultVisit = visits.get(key) ?? { top: 0, rows: new Map() };
+    visits.set(key, visit);
+    if (pop) el.scrollTop = visit.top;
     else if (!window.location.hash) el.scrollTop = 0;
-    el.querySelector<HTMLElement>("[data-vault-bar]")?.toggleAttribute("data-scrolled", el.scrollTop > 0);
+
+    const rememberSheet = () => { visit.top = el.scrollTop; };
+    el.addEventListener("scroll", rememberSheet, { passive: true });
+    const rows = el.querySelectorAll<HTMLElement>("[data-shelf-track]");
+    const cleanups = Array.from(rows, (row) => {
+      const shelf = row.dataset.shelfTrack!;
+      row.scrollTo({ left: pop ? visit.rows.get(shelf) ?? 0 : 0, behavior: "instant" });
+      const remember = () => { visit.rows.set(shelf, row.scrollLeft); };
+      row.addEventListener("scroll", remember, { passive: true });
+      return () => row.removeEventListener("scroll", remember);
+    });
+    let focusFrame: number | undefined;
+    if (pop && visit.focus) {
+      const selector = `[data-shelf="${CSS.escape(visit.focus.shelf)}"] a[href="${CSS.escape(visit.focus.href)}"]`;
+      // The router handles fragment focus after layout. Restore the shelf card once that settles.
+      focusFrame = requestAnimationFrame(() => el.querySelector<HTMLAnchorElement>(selector)?.focus({ preventScroll: true }));
+    }
+    return () => {
+      if (focusFrame !== undefined) cancelAnimationFrame(focusFrame);
+      el.removeEventListener("scroll", rememberSheet);
+      cleanups.forEach((cleanup) => cleanup());
+    };
   }, [pathname]);
-  const onScroll = useCallback(() => {
-    const el = sheet.current;
-    if (!el) return;
-    positions.set(window.location.pathname, el.scrollTop);
-    el.querySelector<HTMLElement>("[data-vault-bar]")?.toggleAttribute("data-scrolled", el.scrollTop > 0);
-  }, []);
 
   const toHome = useCallback(() => router.push(routes.galleryHref()), [router]);
-  const toVault = useCallback((event: MouseEvent<HTMLAnchorElement>) => {
-    event.preventDefault();
-    router.push(VAULT_BASE);
-  }, [router]);
+  const toCategory = useCallback((id: string) => router.push(routes.galleryHref({ hash: id })), [router]);
 
   /* The palette: a rule opens its page; Shift+Enter shows the matches on the wall. */
   const onRule = useCallback((id: string) => {
@@ -152,27 +177,20 @@ export function VaultApp({ children }: { children: ReactNode }) {
     closeModal();
     window.setTimeout(() => openSkills(dialog), 0);
   }, [closeModal, openSkills]);
-  const closeMenu = useCallback(() => {
-    returnInstead(sheet.current);
-    closeModal();
-  }, [closeModal, returnInstead]);
-
-  const shelf = where.shelf ? shelfById(where.shelf) : undefined;
-  const locName = shelf?.title ?? "Vault";
-  const locCount = shelf ? shelfEntries(shelf).length : vaultCount;
   const openMenu = () => openModal("menu");
 
   return (
     <div className="shell" data-view="vault" data-modal={modalKind ?? undefined} style={shellVars() as CSSProperties}>
-      <RailFrame label="Vault sidebar" covered={modalKind !== null} phone={phone} view="gallery" singleKeys={singleKeys}
+      <RailFrame label="Rule sidebar" covered={modalKind !== null} phone={phone} view="gallery" singleKeys={singleKeys}
         inputOrigin={inputOrigin} sheet={sheet} homeHref={routes.galleryHref()} homeCurrent={false} onHome={toHome}
-        vaultCurrent={where.index ? "page" : "true"} onVault={toVault}
-        middle={(open) => <VaultRail open={open} currentShelf={where.shelf} exact={where.exact} />} />
+        peek={peek} vaultPath={pathname} onVault={onEntry}
+        middle={(open) => <RuleNavigation open={open} ruleId={null} currentCat={null} matches={null} routes={routes}
+          peek={peek} onOpen={onRule} onCategory={toCategory} />} />
 
       {/* Phones: the title opens the Vault menu; its real href reaches the shelf without script. */}
       <nav className="phone-bar" aria-label="Vault">
-        <a className="phone-loc" href={shelf ? shelfHref(shelf) : VAULT_BASE}
-          aria-label={`${locName} ${locCount}, open Vault menu`} aria-haspopup="dialog" aria-expanded={modalKind === "menu"}
+        <a className="phone-loc" href={VAULT_BASE}
+          aria-label="Vault, open Vault menu" aria-haspopup="dialog" aria-expanded={modalKind === "menu"}
           onClick={(event) => {
             if (!isPlainClick(event)) return;
             event.preventDefault();
@@ -184,9 +202,8 @@ export function VaultApp({ children }: { children: ReactNode }) {
             event.preventDefault();
             if (!event.repeat) openMenu();
           }}>
-          <span className="phone-loc-name">{locName}</span>
+          <span className="phone-loc-name">Vault</span>
           <ChevronDown aria-hidden="true" className="phone-loc-chevron" />
-          <span className="phone-loc-count">{locCount}</span>
         </a>
         <button type="button" className="shell-ctl phone-ctl" aria-label="Search rules" aria-haspopup="dialog"
           onClick={(event) => {
@@ -198,21 +215,25 @@ export function VaultApp({ children }: { children: ReactNode }) {
       </nav>
 
       <div className="shell-landing">
-        <main ref={sheet} id="main-content" className="shell-sheet" data-view="vault" tabIndex={-1} onScroll={onScroll}>
+        <main ref={sheet} id="main-content" className="shell-sheet" data-view="vault" tabIndex={-1} onClickCapture={rememberShelfLink}>
           {children}
         </main>
       </div>
 
       {modalKind === "menu" ? (
-        <VaultMenu session={modal} currentShelf={where.shelf} onIndex={where.index} onClose={closeModal} onNavigate={closeMenu}
+        <PhoneMenu session={modal} ruleId={null} routes={routes} vaultPath={pathname} onVault={onEntry} onRule={onRule}
+          onHome={(category) => onEntry(routes.galleryHref({ hash: category ?? undefined }))} onClose={closeModal}
           foot={
             <>
               <InstallMenuRow onOpen={installFromMenu} />
               <ThemeRow expanded keyboard={keyboardOrigin} />
             </>
-          } />
+          }>
+          <SidebarList ruleId={null} currentCat={null} touch routes={routes} onOpen={onRule} />
+        </PhoneMenu>
       ) : null}
       {modalKind === "palette" ? <Palette session={modal} currentId={null} onClose={closeModal} onOpen={onRule} onSearch={onSearch} onVault={onEntry} /> : null}
+      {!phone && !modalKind && <Peek handle={peek} />}
       {skillsDialog}
     </div>
   );

@@ -1,15 +1,7 @@
 /*
  * The Vault: its index, its shelves, its entry pages and its rail shelves.
- * Typeset, not decorated: every page is one column of quiet type, an entry
- * without an image is a line in it, and gray values carry the hierarchy (ink,
- * then secondary, then muted). Everything sits under .vt, or .vt-rail for the
- * shelf rows on the rail.
- *
- * Colours come from var(--ax-*) only, radii from var(--radius-*), and the
- * one phone cut-over is PHONE_QUERY (feature-css.test.ts holds all three).
- * The gutters equal the wall's (vault-css.test.ts), so a Vault card, once an
- * entry has an image to show, sits on the same pitch as a rule tile. Motion is the wall's ring and press
- * and nothing else.
+ * The entry column, rail and phone layout use the shell's tokens. Shelf
+ * previews retain the wall's gutters; books share a single scrollable ledge.
  */
 
 @property --vt-pad { syntax: "<length>"; inherits: false; initial-value: 24px; }
@@ -18,8 +10,7 @@
 @property --vt-section-gap { syntax: "<length>"; inherits: false; initial-value: 48px; }
 
 .vt {
-  --vt-bar-h: 52px;
-  --vt-frame-h: 224px;
+  --vt-bar-h: 0px;
 
   position: relative;
   min-height: 100%;
@@ -32,35 +23,11 @@
 .vt :focus-visible { outline: 2px solid var(--ax-ring); outline-offset: 2px; }
 .vt a { color: inherit; text-decoration: none; }
 
-/* ── Bar ───────────────────────────────────────────────────────────── */
-
-/* The wall's toolbar: 52px, sticky, a hairline only once scrolled. */
-.vt-bar {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: var(--vt-bar-h);
-  padding: 0 var(--vt-pad);
-  background: var(--ax-surface);
-  --vt-bar-line: var(--ax-surface);
-  box-shadow: inset 0 -1px 0 var(--vt-bar-line);
-  transition: box-shadow 140ms var(--ease-out-strong);
-}
-.vt-bar[data-scrolled] { --vt-bar-line: var(--ax-line); }
-/* The trail back up: Vault, then the shelf. Quiet links, the current page in ink. */
-.vt-crumbs { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; line-height: 20px; color: var(--ax-ink-muted); }
-.vt-crumbs a { border-radius: var(--radius-item); white-space: nowrap; transition: color 140ms var(--ease-out-strong); }
-.vt-crumbs [aria-current="page"] { overflow: hidden; color: var(--ax-ink-secondary); text-overflow: ellipsis; white-space: nowrap; }
-.vt-crumb-sep { color: var(--ax-ink-muted); }
-
 /* ── Cards: an entry with an image ────────────────────────────────── */
 
 .vt-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(256px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(172px, 100%), 1fr));
   column-gap: var(--vt-gap);
   row-gap: var(--vt-row-gap);
   margin: 0;
@@ -70,7 +37,7 @@
 .vt-grid > li { min-width: 0; }
 
 @container sheet (min-width: 1280px) {
-  :is(.vt-bar, .vt-grid, .vt-page, .vt-shelf) { --vt-pad: 32px; --vt-gap: 24px; --vt-row-gap: 32px; --vt-section-gap: 64px; }
+  :is(.vt-grid, .vt-page, .vt-collection, .vt-shelf) { --vt-pad: 32px; --vt-gap: 24px; --vt-row-gap: 32px; --vt-section-gap: 64px; }
 }
 
 .vt-card {
@@ -78,22 +45,20 @@
   min-width: 0;
   scroll-margin-top: calc(var(--vt-bar-h) + 12px);
 }
-.vt .vt-card:focus-visible { outline: none; }
+.vt .vt-card:focus-visible { border-radius: var(--radius-item); }
 
-/* The wall's frame: 224px, the stage fill, an inset ring. It holds the
-   entry's image; there is no placeholder art. */
+/* A fixed ratio reserves space before the local artwork loads. */
 .vt-frame {
   position: relative;
   display: flex;
   align-items: center;
-  height: var(--vt-frame-h);
-  padding: 24px;
+  justify-content: center;
+  aspect-ratio: 4 / 3;
+  padding: 12px;
   border-radius: var(--radius-frame);
-  background: var(--ax-stage);
+  background: var(--ax-fill);
   overflow: clip;
   --vt-ring: var(--ax-line);
-  content-visibility: auto;
-  contain-intrinsic-size: auto var(--vt-frame-h);
   transition: scale 140ms var(--ease-out-strong);
 }
 .vt-frame::after {
@@ -110,7 +75,7 @@
   .vt-card:hover .vt-frame::after { transition-duration: 140ms; }
 }
 .vt-frame:active { scale: 0.985; }
-.vt-card:focus-visible .vt-frame { outline: 2px solid var(--ax-ring); outline-offset: 2px; }
+
 
 .vt-take {
   display: -webkit-box;
@@ -130,6 +95,7 @@
 /* The kind, on mixed shelves only: the wall's verdict chip. */
 .vt-chip {
   position: absolute;
+  z-index: 1;
   top: 8px;
   left: 8px;
   display: inline-flex;
@@ -152,6 +118,7 @@
   line-clamp: 2;
   overflow: hidden;
   margin-top: 10px;
+  min-height: 2lh;
   text-wrap: balance;
   font-size: 14px;
   line-height: 20px;
@@ -165,10 +132,119 @@
   font-size: 13px;
   line-height: 20px;
   color: var(--ax-ink-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .vt-num { font-variant-numeric: tabular-nums; }
+
+/* Artwork stays in the entry link, so the cover, title and caption act as one target. */
+.vt-object { display: block; position: relative; width: 100%; height: 100%; }
+.vt-object img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.vt-card-note { display: block; margin-top: 4px; font-size: 13px; line-height: 19px; color: var(--ax-ink-secondary); }
+.vt-card:is([data-format="video"], [data-format="work"], [data-format="newsletter"]):has(img) .vt-frame { padding: 0; }
+:is([data-shelf="start"], [data-shelf="work"], [data-shelf="newsletters"]) .vt-frame { aspect-ratio: 1.91; min-height: 90px; }
+[data-shelf="start"] .vt-card[data-format="book"] .vt-frame { --vt-book-height: 80px; padding-block: 4px; }
+[data-shelf="channels"] .vt-frame { aspect-ratio: 16 / 9; }
+.vt-card:is([data-format="video"], [data-format="work"], [data-format="newsletter"]) .vt-object img { object-fit: cover; }
+.vt-card[data-format="person"] .vt-object { width: auto; aspect-ratio: 1; padding: 4px; background: var(--ax-stage); box-shadow: var(--ax-shadow-item); }
+.vt-card[data-format="person"] img { object-fit: cover; }
+.vt-card[data-format="podcast"] .vt-object { width: auto; aspect-ratio: 1; isolation: isolate; translate: -5% 0; }
+.vt-card[data-format="podcast"] .vt-object::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 3% -13% 3% 19%;
+  border-radius: 50%;
+  background-color: var(--ax-ink-secondary);
+  background-image: repeating-radial-gradient(circle, var(--ax-ink) 0 2px, var(--ax-ink-secondary) 2px 3px);
+}
+
+/* Each shelf scrolls independently. Space inside the track keeps focus rings and shadows visible. */
+.vt-collection {
+  max-width: 1160px;
+  margin-inline: auto;
+  padding: 40px clamp(16px, 4vw, 56px) 80px;
+}
+.vt-collection-head { margin-bottom: 32px; }
+.vt-collection-head p { max-width: 60ch; margin-top: 6px; font-size: 15px; line-height: 22px; color: var(--ax-ink-secondary); }
+.vt-shelf { min-width: 0; scroll-margin-top: calc(var(--vt-bar-h) + 12px); }
+.vt-shelf + .vt-shelf { margin-top: 32px; }
+.vt-shelf-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; }
+.vt-shelf-head :is(h1, h2) { font-size: 23px; line-height: 30px; font-weight: 600; letter-spacing: -0.035em; }
+.vt-shelf-controls { display: flex; gap: 4px; }
+.vt-shelf-controls button {
+  display: grid; place-items: center; width: 32px; height: 32px; color: var(--ax-ink-secondary);
+  border-radius: var(--radius-control); cursor: pointer;
+}
+.vt-shelf-controls svg { width: 16px; height: 16px; }
+.vt-shelf-controls button:disabled { opacity: 0.32; cursor: default; }
+@media (hover: hover) and (pointer: fine) {
+  .vt-shelf-controls button:enabled:hover { color: var(--ax-ink); background: var(--ax-hover); }
+}
+
+.vt-track {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 176px;
+  gap: 20px;
+  margin: 0;
+  padding: 10px 6px 8px;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ax-line-strong) var(--ax-surface);
+}
+.vt-track > li { min-width: 0; scroll-snap-align: start; }
+.vt-track .vt-card-note { display: none; }
+.vt-track .vt-meta { text-overflow: ellipsis; white-space: nowrap; }
+.vt-track .vt-title { text-wrap: initial; }
+.vt-track:is([data-shelf-track="books"], [data-shelf-track="people"], [data-shelf-track="podcasts"]) .vt-meta { display: none; }
+
+.vt-track[data-shelf-track="books"] {
+  --vt-book-height: 152px;
+  grid-auto-columns: 122px;
+  gap: 18px;
+  background-image: linear-gradient(to bottom, var(--ax-line-strong), var(--ax-fill-strong) 60%, var(--ax-line));
+  background-position: left calc(10px + var(--vt-book-height));
+  background-size: 100% 6px;
+  background-repeat: no-repeat;
+}
+.vt-track:is([data-shelf-track="books"], [data-shelf-track="people"], [data-shelf-track="podcasts"]) .vt-frame {
+  padding: 0; overflow: visible; background: none;
+}
+.vt-track:is([data-shelf-track="books"], [data-shelf-track="people"], [data-shelf-track="podcasts"]) .vt-frame::after { content: none; }
+[data-shelf-track="books"] .vt-frame { height: var(--vt-book-height); aspect-ratio: auto; align-items: flex-end; }
+[data-shelf-track="books"] .vt-title { margin-top: 14px; }
+.vt-track[data-shelf-track="people"] { grid-auto-columns: 116px; gap: 18px; }
+[data-shelf-track="people"] .vt-frame { justify-content: flex-start; height: 94px; aspect-ratio: auto; }
+[data-shelf-track="people"] .vt-card .vt-object { padding: 3px; border-radius: var(--radius-item); }
+[data-shelf-track="people"] .vt-object img { border-radius: var(--radius-item); }
+.vt-track[data-shelf-track="podcasts"] { grid-auto-columns: 144px; gap: 22px; }
+[data-shelf-track="podcasts"] .vt-frame { height: 118px; aspect-ratio: auto; justify-content: flex-start; }
+[data-shelf-track="podcasts"] .vt-card .vt-object { translate: 0; }
+[data-shelf-track="podcasts"] .vt-card .vt-object::before { right: -20%; }
+[data-shelf-track="podcasts"] img { box-shadow: var(--ax-shadow-item); }
+.vt-card[data-format="book"] .vt-object { display: grid; width: fit-content; max-width: 100%; height: fit-content; max-height: 100%; }
+.vt-card[data-format="book"] img { width: auto; height: auto; max-height: var(--vt-book-height, 100px); border-radius: var(--radius-item); box-shadow: var(--ax-shadow-item); }
+.vt-card[data-format="book"] .vt-object::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-item);
+  background-image: linear-gradient(to right, var(--ax-line-strong), var(--ax-line) 3%, var(--ax-stage) 4%, var(--ax-line) 5%, var(--ax-line) 6%, var(--ax-surface) 8%);
+  mask-image: linear-gradient(to right, black, transparent 10%);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vt-track { scroll-behavior: smooth; }
+  [data-shelf-track="books"] .vt-object { transition: translate 180ms var(--ease-out-strong); }
+  [data-shelf-track="books"] .vt-card:focus-visible .vt-object { translate: 0 -5px; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  [data-shelf-track="books"] .vt-card:hover .vt-object { translate: 0 -5px; }
+}
 
 /* ── Entry page: one column of quiet type ──────────────────────────── */
 
@@ -177,6 +253,25 @@
   margin: 0 auto;
   padding: 56px var(--vt-pad) 120px;
 }
+.vt .vt-back {
+  position: sticky;
+  top: var(--vt-bar-h);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  min-height: 36px;
+  margin-bottom: 12px;
+  padding-inline: 6px;
+  border-radius: var(--radius-control);
+  background: var(--ax-surface);
+  color: var(--ax-ink-secondary);
+  font-size: 14px;
+}
+.vt-back svg { width: 16px; height: 16px; }
+.vt .vt-back:hover { background: var(--ax-hover); color: var(--ax-ink); }
+.vt-page[data-kind] .vt-row[id] { scroll-margin-top: calc(var(--vt-bar-h) + 44px); }
 .vt-name {
   font-size: 28px;
   line-height: 34px;
@@ -200,6 +295,16 @@
   color: var(--ax-ink-secondary);
   text-wrap: pretty;
 }
+
+.vt-website { margin-top: 28px; }
+.vt-website header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.vt-website h2 { font-size: 15px; font-weight: 600; }
+.vt-website header a { display: inline-flex; align-items: center; gap: 3px; color: var(--ax-ink-secondary); font-size: 13px; }
+.vt-website header a:hover { text-decoration: underline; }
+.vt-website header svg { width: 14px; height: 14px; }
+.vt-website :is(iframe, img) { display: block; width: 100%; aspect-ratio: 5 / 3; border: 1px solid var(--ax-line); border-radius: var(--radius-frame); }
+.vt-website iframe { height: auto; min-height: 275px; background: var(--ax-surface); }
+.vt-website > a { display: block; border-radius: var(--radius-frame); }
 
 .vt-block { margin-top: 56px; }
 .vt-block > h2 {
@@ -274,120 +379,30 @@
 @media (hover: hover) and (pointer: fine) {
   .vt-row:hover { background: var(--ax-hover); }
   a.vt-row:hover .vt-row-title svg { translate: 2px 0; }
-  .vt-crumbs a:hover, .vt-links a:hover { color: var(--ax-ink); }
+  .vt-links a:hover { color: var(--ax-ink); }
   .vt-links a:hover span, .vt-role a:hover { text-decoration-color: currentColor; }
 }
 a.vt-row:active { background: var(--ax-press); }
 
-/* ── Lists: an entry with no image is a line of type ───────────────── */
-
-/* The index and the shelves share the entry page's column and its row: the
-   title in ink with who and when beside it in muted, then the take in the
-   curator's words in secondary. It wraps to two lines of meta, never truncates. */
-.vt-item-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 8px;
-  min-width: 0;
-}
-.vt-item .vt-row-title { min-width: 0; }
-
-/* A shelf on the index: its name, its count, the first rows, then the rest. */
-.vt-shelf {
-  margin-top: var(--vt-section-gap);
-  scroll-margin-top: calc(var(--vt-bar-h) + 8px);
-}
-/* The first shelf sits where an entry's first block does; a shelf's own
-   list follows its intro closer still. */
-.vt-head + .vt-shelf { margin-top: 56px; }
-.vt-head + .vt-block:not(.vt-shelf) { margin-top: 40px; }
-.vt-shelf-head {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-.vt-shelf-head h2 {
-  font-size: 13px;
-  line-height: 20px;
-  font-weight: 500;
-  color: var(--ax-ink-muted);
-}
-.vt-shelf-head h2 a { border-radius: var(--radius-item); transition: color 140ms var(--ease-out-strong); }
-.vt-more {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 8px;
-  font-size: 14px;
-  line-height: 24px;
-  color: var(--ax-ink-secondary);
-  border-radius: var(--radius-item);
-  transition: color 140ms var(--ease-out-strong);
-}
-.vt-more span { text-decoration: underline; text-decoration-color: var(--ax-line-strong); text-underline-offset: 3px; }
-.vt-more svg { width: 14px; height: 14px; color: var(--ax-ink-muted); transition: translate 140ms var(--ease-out-strong); }
-@media (hover: hover) and (pointer: fine) {
-  .vt-shelf-head h2 a:hover, .vt-more:hover { color: var(--ax-ink); }
-  .vt-more:hover span { text-decoration-color: currentColor; }
-  .vt-more:hover svg { translate: 2px 0; }
-}
-
-/* ── Rail shelves ──────────────────────────────────────────────────── */
-
-/* The rail's middle region on the Vault: one row per shelf, on the rail's
-   19px icon and 47px label columns, with a count once the rail is open. */
-.vt-rail {
-  position: absolute;
-  top: 60px;
-  bottom: 168px;
-  left: 8px;
-  right: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  overflow-y: auto;
-  scrollbar-width: none;
-}
-.shell:not([data-open]):not([data-wide]) .vt-rail { right: auto; width: 40px; overflow: visible; }
-.vt-rail .rail-row-label { flex: 1; display: flex; align-items: center; gap: 8px; }
-.vt-rail .rail-row-label > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-
-/* One lit row at a time. Below the index the shelf is lit, and the Vault
-   row only keeps its ink, the way a section names where you are without
-   competing with the page itself. */
-.shell[data-view="vault"] .rail-vault-row[aria-current="true"] { background: none; box-shadow: none; }
-@media (hover: hover) and (pointer: fine) {
-  .shell[data-view="vault"] .rail-vault-row[aria-current="true"]:hover { background: var(--ax-hover); }
-}
+.vt-head + .vt-block { margin-top: 40px; }
 
 /* ── Phone ─────────────────────────────────────────────────────────── */
 
 @media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
-  /* The fixed phone bar replaces the sticky trail, so fragment targets clear its height instead. */
+  /* Fragment targets clear the fixed phone bar. */
   .vt { --vt-bar-h: var(--phone-bar-height); padding-top: var(--phone-bar-height); }
-  :is(.vt-bar, .vt-grid, .vt-page, .vt-shelf) { --vt-pad: 16px; --vt-row-gap: 24px; }
-  /* The phone bar names the page; the trail stays for screen readers. */
-  .vt-bar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  /* The phone bar already names the page and counts it: the head keeps them for screen readers. */
-  .vt-head :is(.vt-name, .vt-role) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .vt-head .vt-why { margin-top: 0; }
-  /* One line each for the title, who and when, and the take, so every row has the same shape. */
-  .vt-item-head { flex-direction: column; }
+  :is(.vt-grid, .vt-page, .vt-collection, .vt-shelf) { --vt-pad: 16px; --vt-row-gap: 24px; }
+  .vt-collection { padding: 12px var(--vt-pad) 56px; }
+  .vt-shelf + .vt-shelf { margin-top: 24px; }
+  .vt-shelf-head :is(h1, h2) { font-size: 21px; }
+  .vt-shelf-controls button { width: 36px; height: 36px; }
   .vt-title { font-size: 15px; }
-  /* Books: two narrow columns down to 348px wide (2 × 150 + 16 + 2 × 16), so a 360px phone keeps them. */
-  .vt-grid[data-kind="book"] { grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); column-gap: 16px; }
-  .vt-grid[data-kind="book"] .vt-frame { padding: 16px; }
-  .vt-grid[data-kind="book"] .vt-take { font-size: 14px; line-height: 20px; -webkit-line-clamp: 5; line-clamp: 5; }
+  .vt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; }
   .vt-page { padding-top: 32px; padding-bottom: 64px; }
   .vt-page:has(> .vt-head) { padding-top: 12px; }
   .vt-why { margin-top: 20px; font-size: 16px; line-height: 26px; }
-  .vt-block, .vt-head + .vt-shelf { margin-top: 44px; }
-  .vt-head + .vt-block:not(.vt-shelf) { margin-top: 32px; }
+  .vt-block { margin-top: 44px; }
+  .vt-head + .vt-block { margin-top: 32px; }
   .vt-row-title { font-size: 16px; }
   .vt-row-meta { font-size: 13px; }
   .vt-row { padding-block: 12px; }
@@ -402,11 +417,11 @@ a.vt-row:active { background: var(--ax-press); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .vt-frame, .vt-row, .vt-row-title svg, .vt-more svg { transition: none; }
+  .vt-frame, .vt-row, .vt-row-title svg { transition: none; }
   .vt-frame:active { scale: none; }
 }
 
-:root[data-input="keyboard"] :is(.vt-bar, .vt-frame, .vt-row, .vt-crumbs a, .vt-row-title svg, .vt-shelf-head h2 a, .vt-more, .vt-more svg),
+:root[data-input="keyboard"] :is(.vt-frame, .vt-row, .vt-row-title svg, .vt-shelf-head h2 a),
 :root[data-input="keyboard"] .vt-frame::after {
   transition: none;
 }

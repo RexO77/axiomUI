@@ -81,8 +81,32 @@ export type VaultShelf = Readonly<{
 
 export const vaultEntries: readonly VaultEntry[] = [...vaultPeople, ...vaultWorks, ...vaultBooks, ...vaultMedia];
 
-/** Shelf order: Start here, People, Work, Books, Channels, Podcasts, Newsletters. */
+/** Display order on the Vault landing page. */
 export const vaultShelves: readonly VaultShelf[] = [
+  {
+    id: "books",
+    title: "Books",
+    short: "Books",
+    icon: "books",
+    blurb: "Books that change how you work, from first principles to the type on the page.",
+    source: { kind: "book" },
+  },
+  {
+    id: "people",
+    title: "People",
+    short: "People",
+    icon: "people",
+    blurb: "Designers and engineers whose work changes how others practice.",
+    source: { kind: "person" },
+  },
+  {
+    id: "podcasts",
+    title: "Podcasts",
+    short: "Podcasts",
+    icon: "podcasts",
+    blurb: "Long conversations about how design gets made, and by whom.",
+    source: { kind: "media", format: "podcast" },
+  },
   {
     id: "start",
     title: "Start here",
@@ -104,14 +128,6 @@ export const vaultShelves: readonly VaultShelf[] = [
     },
   },
   {
-    id: "people",
-    title: "People",
-    short: "People",
-    icon: "people",
-    blurb: "Designers and engineers whose work changes how others practice.",
-    source: { kind: "person" },
-  },
-  {
     id: "work",
     title: "Work",
     short: "Work",
@@ -120,28 +136,12 @@ export const vaultShelves: readonly VaultShelf[] = [
     source: { kind: "work" },
   },
   {
-    id: "books",
-    title: "Books",
-    short: "Books",
-    icon: "books",
-    blurb: "Books that change how you work, from first principles to the type on the page.",
-    source: { kind: "book" },
-  },
-  {
     id: "channels",
     title: "Channels",
     short: "Channels",
     icon: "channels",
     blurb: "Video channels where people show the work, not slides about it.",
     source: { kind: "media", format: "video" },
-  },
-  {
-    id: "podcasts",
-    title: "Podcasts",
-    short: "Podcasts",
-    icon: "podcasts",
-    blurb: "Long conversations about how design gets made, and by whom.",
-    source: { kind: "media", format: "podcast" },
   },
   {
     id: "newsletters",

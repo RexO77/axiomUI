@@ -1,23 +1,26 @@
 // design-system: strict
 import type { Metadata } from "next";
 
-import { VaultBar, VaultHead, VaultShelfSection } from "@/components/vault/vault-shelf";
-import { vaultShelves } from "@/data/vault";
-import { shelfEntries, vaultCount } from "@/lib/vault";
-import { VAULT_DESCRIPTION, vaultIndexJsonLd, vaultIndexMetadata } from "@/lib/vault-seo";
+import { VaultShelfSection } from "@/components/vault/vault-shelf";
+import { vaultEntries, vaultShelves } from "@/data/vault";
+import { loadVaultArtwork } from "@/lib/vault-artwork";
+import { shelfEntries } from "@/lib/vault";
+import { vaultIndexJsonLd, vaultIndexMetadata } from "@/lib/vault-seo";
 
 export const metadata: Metadata = vaultIndexMetadata();
 
-/** Every shelf, each a section with its first entries. Without script it is still the whole Vault. */
-export default function VaultIndex() {
+export default async function VaultIndex() {
+  const artwork = await loadVaultArtwork(vaultEntries);
   return (
     <div className="vt">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(vaultIndexJsonLd()) }} />
-      <VaultBar current="Vault" />
-      <div className="vt-page">
-        <VaultHead title="Vault" count={vaultCount} intro={VAULT_DESCRIPTION} />
+      <div className="vt-collection">
+        <header className="vt-collection-head">
+          <h1 className="vt-name">Vault</h1>
+          <p>The books, people, podcasts, and other references behind Axiom UI’s design rules.</p>
+        </header>
         {vaultShelves.map((shelf) => (
-          <VaultShelfSection key={shelf.id} shelf={shelf} entries={shelfEntries(shelf)} />
+          <VaultShelfSection key={shelf.id} shelf={shelf} entries={shelfEntries(shelf)} artwork={artwork} />
         ))}
       </div>
     </div>

@@ -1,7 +1,7 @@
 // design-system: strict
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, type ComponentProps } from "react";
 
 import { railCategoryOf, railOrder } from "@/data/taxonomy";
 import { catalogStores } from "@/lib/catalog/stores";
@@ -12,6 +12,21 @@ import { useShell } from "./shell-context";
 import { SidebarList } from "./sidebar-list";
 import { StripHint } from "./strip-hint";
 import "./overlays.css";
+
+/** Shared rule navigation on the catalog and Vault routes. */
+export function RuleNavigation({ open, hint = false, ...props }: ComponentProps<typeof MagnifyStrip> & { open: boolean; hint?: boolean }) {
+  const dismissHint = useCallback(() => catalogStores.dismissStripHint(), []);
+  return (
+    <>
+      <div className="rail-region" inert={open} onPointerEnter={dismissHint} onFocus={dismissHint}>
+        <MagnifyStrip {...props} />
+        {hint && <StripHint ruleId={props.ruleId} hidden={open} />}
+      </div>
+      <SidebarList ruleId={props.ruleId} currentCat={props.currentCat} matches={props.matches} peek={props.peek}
+        hidden={!open} routes={props.routes} onOpen={props.onOpen} />
+    </>
+  );
+}
 
 /**
  * The catalog's rail: the shared frame (rail-frame.tsx) around the strip (collapsed) or the list
@@ -25,23 +40,12 @@ export function Rail({ covered = false }: { covered?: boolean }) {
   const currentCat = ruleId ? railCategoryOf(ruleId) : null;
   const toCategory = useCallback((id: string) => home(id, "pointer"), [home]);
   const toHome = useCallback((origin: "pointer" | "keyboard") => home(null, origin), [home]);
-  const dismissHint = useCallback(() => catalogStores.dismissStripHint(), []);
-
   return (
     <RailFrame label="Rule sidebar" covered={covered} phone={phone} view={view} singleKeys={singleKeys} inputOrigin={inputOrigin}
       sheet={sheet} peek={peek} homeHref={routes.galleryHref()} homeCurrent={view === "gallery"} onHome={toHome}
-      vaultCurrent={false}
       middle={(open) => (
-        <>
-          {/* The first hover or focus on the strip is the hint's "seen". */}
-          <div className="rail-region" inert={open} onPointerEnter={dismissHint} onFocus={dismissHint}>
-            <MagnifyStrip ruleId={ruleId} currentCat={currentCat} matches={matches} routes={routes} peek={peek}
-              onOpen={openRule} onCategory={toCategory} />
-            <StripHint ruleId={ruleId} hidden={open} />
-          </div>
-          <SidebarList ruleId={ruleId} currentCat={currentCat} matches={matches} peek={peek}
-            hidden={!open} routes={routes} onOpen={openRule} />
-        </>
+        <RuleNavigation open={open} hint ruleId={ruleId} currentCat={currentCat} matches={matches} routes={routes}
+          peek={peek} onOpen={openRule} onCategory={toCategory} />
       )} />
   );
 }
