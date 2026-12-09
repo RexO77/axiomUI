@@ -3,6 +3,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symli
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { skillCatalog } from "@/lib/skills/catalog";
 import { renderSkillsTree } from "@/lib/skills/render";
 import { loadBundle, readBundledFile } from "../catalog.mjs";
 import { tempDir, writeTree } from "./helpers";
@@ -41,7 +42,7 @@ describe("skill package bundling", () => {
     const bundle = loadBundle(pkg);
     expect(bundle.skillsDir).toBe(path.join(pkg, "skills"));
     const expected = ["README.md", "catalog.json"];
-    expect(bundle.catalog.skills).toHaveLength(12);
+    expect(bundle.catalog.skills).toHaveLength(skillCatalog.length);
     for (const skill of bundle.catalog.skills) {
       for (const file of Object.keys(skill.files)) {
         expect(readBundledFile(bundle, skill, file)).toEqual(readFileSync(path.join(root, "skills", skill.name, file)));

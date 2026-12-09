@@ -19,6 +19,8 @@ import {
   skillsRepoUrl,
   type SkillSpec,
 } from "@/lib/skills/catalog";
+import { companionInstallCommand, companions, type Companion } from "@/lib/skills/companions";
+import { findGenre, genres, type GenreSpec } from "@/lib/skills/genres";
 
 /**
  * Renders every generated skill file from `src/data` plus the hand-written
@@ -245,6 +247,61 @@ function ruleLookup(singleFile: boolean): string {
   ].join("\n\n");
 }
 
+const genreFile = (genre: GenreSpec) => `references/genres/${genre.id}.md`;
+const companionsFile = "references/companions.md";
+const finishFile = "references/finish.md";
+const companionsFor = (genre: GenreSpec) => companions.filter((companion) => companion.genres.includes(genre.id));
+
+function companionEntry(companion: Companion): string {
+  return [
+    `### ${companion.title} (\`${companion.skill}\`)`,
+    `${companion.strength} By ${companion.maintainer}. ${companion.url}`,
+    [
+      `- Use for: ${companion.handoff}`,
+      `- Not for: ${companion.avoid}`,
+      `- Install: \`${companionInstallCommand(companion)}\``,
+      ...(companion.bringsAlong ? [`- Brings along: ${companion.bringsAlong}`] : []),
+      `- License: ${companion.license}. Checked ${companion.verified}.`,
+    ].join("\n"),
+  ].join("\n\n");
+}
+
+/** `references/companions.md` in the router: every vetted companion skill. */
+function companionsReference(): string {
+  return `${[
+    "# Companion skills",
+    "Public skills by other people that each do one job better than a general playbook. Each was checked against its repository on the date given. Install one only after the person agrees, only with the command listed here, and tell them first what it brings along. When a companion makes visual choices, give it `DESIGN.md` as its brief so it follows the chosen direction instead of its own defaults.",
+    ...companions.map(companionEntry),
+  ].join("\n\n")}\n`;
+}
+
+/** The body a genre playbook shares between its own SKILL.md and the router's copy. */
+function genreBody(genre: GenreSpec): string {
+  const cited = rules.filter((rule) => genre.ruleIds.includes(rule.id));
+  const fitting = companionsFor(genre);
+  return renderTemplate(readTemplate(`genres/${genre.id}.md`), {
+    finish: [
+      "## Finish pass",
+      `Before showing anyone, run the eleven checks in \`${finishFile}\` (crops, dead space, repeated sections, unfinished copy, decorative devices, type, alignment, calls to action, payoff, completeness and data that agrees) at 1440 × 900, full page and 390 × 844. Fix every one that fails.`,
+    ].join("\n\n"),
+    companions:
+      fitting.length === 0
+        ? ""
+        : [
+            "## Companion skills",
+            "These public skills do one job in this genre better than this playbook can. Use one if it is installed. If it is not, tell the person what it would do here and its install command, and install it only once they agree.",
+            fitting
+              .map((companion) => `- \`${companion.skill}\` by ${companion.maintainer}: ${companion.handoff} Install: \`${companionInstallCommand(companion)}\``)
+              .join("\n"),
+          ].join("\n\n"),
+    citedRules: [
+      "## Rules cited",
+      "Each rule’s file holds its Do and Don’t examples, why it works and how to check it.",
+      cited.map((rule) => indexLine(rule)).join("\n"),
+    ].join("\n\n"),
+  }).trimEnd();
+}
+
 function skillBody(
   skill: SkillSpec,
   { singleFile = false, availableSkills = skillCatalog }: { singleFile?: boolean; availableSkills?: readonly SkillSpec[] } = {}
@@ -254,6 +311,10 @@ function skillBody(
       return renderTemplate(readTemplate("axiomui.md"), {
         ruleCount: String(rules.length),
         categoryCount: String(categories.length),
+        directionSkills: availableSkills
+          .filter((candidate) => candidate.template === "genre")
+          .map((candidate) => `\`${candidate.name}\``)
+          .join(", ") || "carried inside `axiomui-direction`",
         domainSkills: availableSkills
           .filter((candidate) => candidate.group === "domain")
           .map((candidate) => `\`${candidate.name}\``)
@@ -276,6 +337,23 @@ function skillBody(
         sweep: readTemplate("sweep.md").trimEnd(),
         checklistTable: domainTable(checklistFile, "Checklist"),
       });
+    case "axiomui-direction":
+      return renderTemplate(readTemplate("axiomui-direction.md"), {
+        finish: readTemplate("finish.md").trimEnd().replace(/^## /, "### "),
+        genreTable: [
+          "| Genre | Signs | Playbook |",
+          "|---|---|---|",
+          ...genres.map((genre) => `| ${genre.name} | ${genre.signs} | \`${genreFile(genre)}\` |`),
+        ].join("\n"),
+        genreIndex: genres
+          .map((genre) => {
+            const own = availableSkills.some((candidate) => candidate.genreId === genre.id);
+            return `- ${genre.name}: \`${genreFile(genre)}\`${own ? ` (also installable alone as \`axiomui-${genre.id}\`)` : ""}`;
+          })
+          .join("\n"),
+      });
+    case "genre":
+      return `${genreBody(findGenre(skill.genreId!)!)}\n`;
     case "domain": {
       const crossListed = skillRules(skill).filter((rule) => skill.crossListedRuleIds.includes(rule.id));
       return renderTemplate(readTemplate("domain.md"), {
@@ -317,12 +395,23 @@ export function renderSkill(
       files.set(checklistFile(category.id), checklistReference(category.id));
     }
   }
+  if (skill.template === "genre" || skill.template === "axiomui-direction") {
+    files.set(finishFile, `# Finish pass\n\n${readTemplate("finish.md").replace(/^## Finish pass\n\n/, "")}`);
+  }
+  if (skill.template === "axiomui-direction") {
+    for (const genre of genres) {
+      files.set(genreFile(genre), `# ${genre.name}\n\n${genreBody(genre).replace(/^# .*\n\n/, "")}\n`);
+    }
+    files.set(companionsFile, companionsReference());
+  }
   for (const rule of skillRules(skill)) {
     files.set(ruleFile(rule), ruleReference(rule));
   }
 
   return new Map([...files.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
 }
+
+const groupLabel: Record<SkillSpec["group"], string> = { core: "Core", domain: "Domain", direction: "Direction" };
 
 /** The skills table shared by `skills/README.md` and the two README marker regions. */
 export function renderSkillsTable(names?: readonly string[]): string {
@@ -332,7 +421,7 @@ export function renderSkillsTable(names?: readonly string[]): string {
     "|---|---|---|---|---|",
     ...selected.map(
       (skill) =>
-        `| \`${skill.name}\` | ${skill.group === "core" ? "Core" : "Domain"} | ${skillRules(skill).length} | ${skill.summary} | \`${githubInstallCommand(skill)}\` |`
+        `| \`${skill.name}\` | ${groupLabel[skill.group]} | ${skillRules(skill).length} | ${skill.summary} | \`${githubInstallCommand(skill)}\` |`
     ),
   ].join("\n");
 }
@@ -349,7 +438,7 @@ function skillsReadme(selected: readonly SkillSpec[]): string {
       "```",
     ].join("\n"),
     "## Skills",
-    "Each listed skill is complete and self-contained. Core skills carry every rule; domain skills carry focused rules with sharper triggers. The npm installer has not been published; install these files from GitHub.",
+    "Each listed skill is complete and self-contained. Core skills carry every rule; domain skills carry focused rules with sharper triggers; direction skills pick a design language for the product’s genre and market, and carry the rules their playbooks cite. The npm installer has not been published; install these files from GitHub.",
     renderSkillsTable(selected.map((skill) => skill.name)),
     `Rules and reasoning: ${siteConfig.origin}`,
   ].join("\n\n")}\n`;
@@ -401,6 +490,11 @@ function skillsShJson(selected: readonly SkillSpec[]): string {
         title: "Domains",
         description: "One skill per domain, with sharper triggers. Install one on its own when an agent works mostly in that area.",
         skills: names("domain"),
+      },
+      {
+        title: "Direction",
+        description: "Picks a design language that fits the product and its market, then routes the build. The router carries every genre playbook; each genre also installs alone.",
+        skills: names("direction"),
       },
     ].filter((group) => group.skills.length > 0),
   });

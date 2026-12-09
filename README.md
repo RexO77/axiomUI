@@ -71,6 +71,12 @@ Choose all skills or install only the ones you need. The three core skills each 
 | `axiomui-motion` | Domain | 26 | Timing, easing, interruption, gestures, reduced motion and browser animation performance. | `npx skills add RexO77/axiomUI --skill axiomui-motion` |
 | `axiomui-accessibility` | Domain | 23 | Keyboard focus, targets, contrast, links, headings, drag alternatives, pause controls and reflow. | `npx skills add RexO77/axiomUI --skill axiomui-accessibility` |
 | `axiomui-mobile` | Domain | 30 | Phone layouts, touch input, navigation, sheets, text size and feedback. | `npx skills add RexO77/axiomUI --skill axiomui-mobile` |
+| `axiomui-direction` | Direction | 54 | Reads the product and its market, picks a design language that fits, then routes the build. | `npx skills add RexO77/axiomUI --skill axiomui-direction` |
+| `axiomui-saas` | Direction | 20 | Design languages for apps, dashboards and tools, chosen by who uses them and how often. | `npx skills add RexO77/axiomUI --skill axiomui-saas` |
+| `axiomui-marketing` | Direction | 13 | Design languages for landing pages, homepages and launches, matched to the market they sell into. | `npx skills add RexO77/axiomUI --skill axiomui-marketing` |
+| `axiomui-commerce` | Direction | 17 | Design languages for storefronts, product pages and checkout, from single-product shops to catalogs. | `npx skills add RexO77/axiomUI --skill axiomui-commerce` |
+| `axiomui-content` | Direction | 12 | Design languages for documentation, publications, blogs and changelogs, built for reading. | `npx skills add RexO77/axiomUI --skill axiomui-content` |
+| `axiomui-portfolio` | Direction | 9 | Design languages for personal sites, studios and case studies with a point of view. | `npx skills add RexO77/axiomUI --skill axiomui-portfolio` |
 <!-- skills:end -->
 
 The standalone `axiomui` npm installer is **not published yet**. For its source commands and local package workflow, see [`packages/axiomui/README.md`](packages/axiomui/README.md). Installing the GitHub skills does not require that package to be published.

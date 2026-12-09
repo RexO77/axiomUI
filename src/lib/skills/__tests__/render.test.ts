@@ -185,7 +185,9 @@ describe("renderSkillsTree", () => {
   it("names only live rule ids in the hand-written templates", () => {
     const live = new Set(rules.map((rule) => rule.id));
     const templateDir = path.join(repoRoot, "src/lib/skills/templates");
-    for (const file of readdirSync(templateDir).filter((name) => name.endsWith(".md"))) {
+    const files = readdirSync(templateDir, { recursive: true, encoding: "utf8" }).filter((name) => name.endsWith(".md"));
+    expect(files).toContain(path.join("genres", "saas.md"));
+    for (const file of files) {
       const content = readFileSync(path.join(templateDir, file), "utf8");
       for (const [id] of content.matchAll(/\b(?:typo|layout|color|comp|form|sys|motion|a11y|mobile)-\d+\b/g)) {
         expect(Object.hasOwn(ruleAliases, id), `${file} names retired ${id}`).toBe(false);
@@ -293,9 +295,11 @@ describe("renderSkillsTree", () => {
     expect(catalog.legacy[0].sha256).toContain(sha256(tree.get("public/skills/axiom-website-upgrade/SKILL.md")!));
   });
 
-  it("stays under 1.5 MB in total", () => {
+  // Every skill is self-contained, so cited rule files repeat across the core,
+  // domain and direction folders. The bound catches runaway growth, not duplication.
+  it("stays under 2 MB in total", () => {
     const bytes = [...tree.values()].reduce((sum, content) => sum + Buffer.byteLength(content), 0);
-    expect(bytes).toBeLessThan(1.5 * 1024 * 1024);
+    expect(bytes).toBeLessThan(2 * 1024 * 1024);
   });
 
   // Same pattern the commit-msg hook and CI use, read from the script so the

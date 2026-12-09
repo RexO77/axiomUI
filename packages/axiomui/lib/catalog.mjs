@@ -9,7 +9,7 @@ import { CliError } from "./format.mjs";
 /**
  * @typedef {object} CatalogSkill
  * @property {string} name
- * @property {"core" | "domain"} group
+ * @property {"core" | "domain" | "direction"} group
  * @property {string} title
  * @property {string} summary
  * @property {number} ruleCount
