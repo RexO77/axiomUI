@@ -16,6 +16,11 @@ function initials(css: string, prefix: string): Record<string, string> {
   );
 }
 
+/** The Vault has no sections between shelves of tiles, so it takes the wall's tile gutters only. */
+const TILE_GUTTERS = ["gap", "pad", "row-gap"];
+const tileGutters = (values: Record<string, string>) =>
+  Object.fromEntries(Object.entries(values).filter(([name]) => TILE_GUTTERS.includes(name)));
+
 /** The gutter values the first rule inside `opener` that sets `--<prefix>-pad` assigns, keyed by name. */
 function gutters(css: string, opener: string, prefix: string): Record<string, string> {
   const start = css.indexOf(opener);
@@ -26,15 +31,15 @@ function gutters(css: string, opener: string, prefix: string): Record<string, st
 }
 
 describe("vault cards sit on the wall's grid", () => {
-  it("declares the wall's gutters as its initial values", () => {
+  it("declares the wall's tile gutters as its initial values", () => {
     const wall = initials(gallery, "gw");
     expect(Object.keys(wall).sort()).toEqual(["gap", "pad", "row-gap", "section-gap"]);
-    expect(initials(vault, "vt")).toEqual(wall);
+    expect(initials(vault, "vt")).toEqual(tileGutters(wall));
   });
 
   it("steps at the same 1280px sheet width, to the same values", () => {
     const step = "@container sheet (min-width: 1280px)";
-    expect(gutters(vault, step, "vt")).toEqual(gutters(gallery, step, "gw"));
+    expect(gutters(vault, step, "vt")).toEqual(tileGutters(gutters(gallery, step, "gw")));
   });
 
   it("narrows to the wall's phone gutters on PHONE_QUERY", () => {

@@ -7,7 +7,6 @@
 @property --vt-pad { syntax: "<length>"; inherits: false; initial-value: 24px; }
 @property --vt-gap { syntax: "<length>"; inherits: false; initial-value: 20px; }
 @property --vt-row-gap { syntax: "<length>"; inherits: false; initial-value: 28px; }
-@property --vt-section-gap { syntax: "<length>"; inherits: false; initial-value: 48px; }
 
 .vt {
   --vt-bar-h: 0px;
@@ -37,7 +36,7 @@
 .vt-grid > li { min-width: 0; }
 
 @container sheet (min-width: 1280px) {
-  :is(.vt-grid, .vt-page, .vt-collection, .vt-shelf) { --vt-pad: 32px; --vt-gap: 24px; --vt-row-gap: 32px; --vt-section-gap: 64px; }
+  :is(.vt-grid, .vt-page, .vt-collection, .vt-shelf) { --vt-pad: 32px; --vt-gap: 24px; --vt-row-gap: 32px; }
 }
 
 .vt-card {
@@ -226,8 +225,19 @@
 [data-shelf-track="podcasts"] .vt-card .vt-object { translate: 0; }
 [data-shelf-track="podcasts"] .vt-card .vt-object::before { right: -20%; }
 [data-shelf-track="podcasts"] img { box-shadow: var(--ax-shadow-item); }
+/*
+ * A cover is as tall as the shelf allows and no wider than its column. Both limits and the cover's
+ * ratio (--vt-ratio, width over height, from the file) are known before it loads, so its space is reserved.
+ */
+.vt-card[data-format="book"] .vt-frame { container-type: inline-size; }
 .vt-card[data-format="book"] .vt-object { display: grid; width: fit-content; max-width: 100%; height: fit-content; max-height: 100%; }
-.vt-card[data-format="book"] img { width: auto; height: auto; max-height: var(--vt-book-height, 100px); border-radius: var(--radius-item); box-shadow: var(--ax-shadow-item); }
+.vt-card[data-format="book"] img {
+  width: auto;
+  height: min(var(--vt-book-height, 100px), 100cqi / var(--vt-ratio, 1));
+  aspect-ratio: var(--vt-ratio, auto);
+  border-radius: var(--radius-item);
+  box-shadow: var(--ax-shadow-item);
+}
 .vt-card[data-format="book"] .vt-object::after {
   content: "";
   position: absolute;
@@ -237,13 +247,14 @@
   mask-image: linear-gradient(to right, black, transparent 10%);
   pointer-events: none;
 }
+/* The object shelves have no frame to ring on hover: the object lifts off the shelf instead. */
 @media (prefers-reduced-motion: no-preference) {
   .vt-track { scroll-behavior: smooth; }
-  [data-shelf-track="books"] .vt-object { transition: translate 180ms var(--ease-out-strong); }
-  [data-shelf-track="books"] .vt-card:focus-visible .vt-object { translate: 0 -5px; }
+  :is([data-shelf-track="books"], [data-shelf-track="people"], [data-shelf-track="podcasts"]) .vt-object { transition: translate 180ms var(--ease-out-strong); }
+  :is([data-shelf-track="books"], [data-shelf-track="people"], [data-shelf-track="podcasts"]) .vt-card:focus-visible .vt-object { translate: 0 -5px; }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  [data-shelf-track="books"] .vt-card:hover .vt-object { translate: 0 -5px; }
+  :is([data-shelf-track="books"], [data-shelf-track="people"], [data-shelf-track="podcasts"]) .vt-card:hover .vt-object { translate: 0 -5px; }
 }
 
 /* ── Entry page: one column of quiet type ──────────────────────────── */
@@ -253,10 +264,8 @@
   margin: 0 auto;
   padding: 56px var(--vt-pad) 120px;
 }
+/* It scrolls away with the page: pinned, it covered the titles beneath it and took their clicks. */
 .vt .vt-back {
-  position: sticky;
-  top: var(--vt-bar-h);
-  z-index: 2;
   display: flex;
   align-items: center;
   gap: 6px;

@@ -2,6 +2,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
 import { ArrowLeft } from "@/components/ui/icons";
 import { VAULT_BASE } from "@/lib/vault";
@@ -12,9 +13,22 @@ type PageHistory = {
   back(): unknown;
 };
 
+/** Work links open a specific row on the maker’s profile; their shelf is Work, not People. */
+function returnHref(shelf: string) {
+  const target = window.location.hash ? document.getElementById(decodeURIComponent(window.location.hash.slice(1))) : null;
+  return `${VAULT_BASE}#${shelf === "people" && target?.matches("a.vt-row[id]") ? "work" : shelf}`;
+}
+
 export function VaultBack({ shelf }: { shelf: string }) {
   const router = useRouter();
-  const fallback = `${VAULT_BASE}#${shelf}`;
+  const [fallback, setFallback] = useState(`${VAULT_BASE}#${shelf}`);
+  // The real href matters too: a new tab, a copied link, a middle click.
+  useEffect(() => {
+    const update = () => setFallback(returnHref(shelf));
+    update();
+    window.addEventListener("hashchange", update);
+    return () => window.removeEventListener("hashchange", update);
+  }, [shelf]);
   return (
     <a className="vt-back" href={fallback} onClick={(event) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -28,9 +42,7 @@ export function VaultBack({ shelf }: { shelf: string }) {
       } else if (!navigation && history.state?.vaultFrom) {
         router.back();
       } else {
-        // Work links open a specific row on the maker’s profile.
-        const target = document.getElementById(location.hash.slice(1));
-        router.replace(shelf === "people" && target?.matches("a.vt-row[id]") ? `${VAULT_BASE}#work` : fallback);
+        router.replace(returnHref(shelf));
       }
     }}>
       <ArrowLeft aria-hidden="true" /> Back

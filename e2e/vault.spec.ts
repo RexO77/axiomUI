@@ -95,6 +95,8 @@ test.describe("Back and Forward across the Vault", () => {
 
   test("Back on a directly opened work returns to Work", async ({ page }) => {
     await page.goto("/vault/people/rauno-freiberg#invisible-details-of-interaction-design");
+    // The real href says Work too, for a new tab or a copied link.
+    await expect(page.getByRole("link", { name: "Back", exact: true })).toHaveAttribute("href", VAULT_BASE + "#work");
     await page.getByRole("link", { name: "Back", exact: true }).click();
     await awaitVault(page, VAULT_BASE + "#work");
     await expect(page.locator("#work-heading")).toBeInViewport();
@@ -109,6 +111,81 @@ test.describe("Back and Forward across the Vault", () => {
     await back.focus();
     await back.press("Enter");
     await expect(link).toBeFocused();
+  });
+
+  test("Back from a card further down the index returns to that card, in view", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 780 });
+    await page.goto(VAULT_BASE + "#books");
+    await awaitVault(page, VAULT_BASE + "#books");
+    const sheet = page.locator(sel.sheet);
+    const card = page.locator("#work a[data-entry]").first();
+    await card.scrollIntoViewIfNeeded();
+    const top = await sheet.evaluate((el) => el.scrollTop);
+    expect(top).toBeGreaterThan(400);
+    await card.focus();
+    await card.press("Enter");
+    await expect(page.locator("[data-entry-title]")).toBeVisible();
+    const back = page.getByRole("link", { name: "Back", exact: true });
+    await back.focus();
+    await back.press("Enter");
+    await expect(card).toBeFocused();
+    await expect.poll(() => sheet.evaluate((el) => el.scrollTop)).toBe(top);
+    await expect(card).toBeInViewport();
+    // Browser Back does the same.
+    await page.goForward();
+    await expect(page.locator("[data-entry-title]")).toBeVisible();
+    await page.goBack();
+    await expect.poll(() => sheet.evaluate((el) => el.scrollTop)).toBe(top);
+    await expect(card).toBeInViewport();
+  });
+
+  test("the Vault row on the Vault opens a new visit that keeps its own place", async ({ page }) => {
+    await page.goto(VAULT_BASE + "#work");
+    await awaitVault(page, VAULT_BASE + "#work");
+    await page.locator(vaultRow).click();
+    await awaitVault(page);
+    const books = page.locator("#track-books");
+    const last = books.locator(".vt-card").last();
+    await last.scrollIntoViewIfNeeded();
+    const offset = await books.evaluate((el) => el.scrollLeft);
+    expect(offset).toBeGreaterThan(0);
+    await last.click();
+    await expect(page.locator("[data-entry-title]")).toBeVisible();
+    await page.goBack();
+    await awaitVault(page);
+    await expect.poll(() => books.evaluate((el) => el.scrollLeft)).toBe(offset);
+    await expect(last).toBeFocused();
+    // Back once more stays on this page, and puts the first visit back: Work in view, Books at its start.
+    const sheet = page.locator(sel.sheet);
+    const workTop = await sheet.evaluate((el) => el.scrollTop);
+    await page.goBack();
+    await awaitVault(page, VAULT_BASE + "#work");
+    await expect.poll(() => books.evaluate((el) => el.scrollLeft)).toBe(0);
+    await expect(page.locator("#work-heading")).toBeInViewport();
+    await page.goForward();
+    await awaitVault(page);
+    await expect.poll(() => books.evaluate((el) => el.scrollLeft)).toBe(offset);
+    await expect.poll(() => sheet.evaluate((el) => el.scrollTop)).toBe(workTop);
+  });
+
+  test("catalog → Vault → a shelf → a book → Back puts the shelf and focus back", async ({ page }) => {
+    await openCatalog(page, wallUrl());
+    await page.locator(vaultRow).click();
+    await awaitVault(page);
+    await page.locator("#books-heading a").click();
+    await awaitVault(page, `${VAULT_BASE}/books`);
+    const books = page.locator("#track-books");
+    const card = books.locator(".vt-card").last();
+    await card.scrollIntoViewIfNeeded();
+    const offset = await books.evaluate((el) => el.scrollLeft);
+    expect(offset).toBeGreaterThan(0);
+    await card.focus();
+    await card.press("Enter");
+    await expect(page.locator("[data-entry-title]")).toBeVisible();
+    await page.getByRole("link", { name: "Back", exact: true }).click();
+    await awaitVault(page, `${VAULT_BASE}/books`);
+    await expect.poll(() => books.evaluate((el) => el.scrollLeft)).toBe(offset);
+    await expect(card).toBeFocused();
   });
 
   test("separate visits to the same Vault shelf retain separate positions", async ({ page }) => {
@@ -223,6 +300,20 @@ test.describe("the Vault from the catalog", () => {
     await awaitUrl(page, wallUrl());
   });
 
+  test("without the Navigation API, an entry's Back control returns to the rule that opened it", async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "navigation", { value: undefined, configurable: true });
+    });
+    await openCatalog(page, ruleUrl("motion-1"));
+    const link = page.locator("[data-vault-entry='you-dont-need-animations']").first();
+    await link.scrollIntoViewIfNeeded();
+    await link.click();
+    await awaitUrl(page, "/vault/people/emil-kowalski#you-dont-need-animations");
+    await page.getByRole("link", { name: "Back", exact: true }).click();
+    await awaitUrl(page, ruleUrl("motion-1"));
+    await expect(page.locator(sel.ruleTitle)).toBeVisible();
+  });
+
   test("a rule's From the Vault opens the entry, and Back returns to the rule", async ({ page }) => {
     await openCatalog(page, ruleUrl("motion-1"));
     const link = page.locator("[data-vault-entry='you-dont-need-animations']").first();
@@ -320,11 +411,14 @@ for (const [width, height] of [[390, 844], [360, 780], [430, 932]] as const) {
     });
 
     test("a shelf link on the index lands its heading below the phone bar", async ({ page }) => {
-      await page.goto(`${VAULT_BASE}#${SHELF}`);
-      await awaitVault(page, `${VAULT_BASE}#${SHELF}`);
+      // Work is far enough down the index that only a real fragment scroll brings it into view.
+      const shelf = "work";
+      await page.goto(`${VAULT_BASE}#${shelf}`);
+      await awaitVault(page, `${VAULT_BASE}#${shelf}`);
+      await expect.poll(() => page.locator(sel.sheet).evaluate((el) => el.scrollTop)).toBeGreaterThan(400);
       const bar = await page.locator(".phone-bar").evaluate((el) => el.getBoundingClientRect().bottom);
-      await expect.poll(() => page.locator(`#${SHELF}`).evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(bar);
-      await expect(page.locator(`#${SHELF} h2`)).toBeInViewport();
+      await expect.poll(() => page.locator(`#${shelf}`).evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(bar);
+      await expect(page.locator(`#${shelf} h2`)).toBeInViewport();
     });
 
     test("the bookshelf scrolls through the last cover without widening the sheet", async ({ page }) => {
@@ -366,6 +460,68 @@ test.describe("keyboard and preferences", () => {
     }
     const order = shelfEntries(vaultShelves.find((shelf) => shelf.id === SHELF)!).slice(0, 3).map((entry) => entry.id);
     expect(seen).toEqual(order);
+  });
+
+  test("Tab after paging a shelf enters it at the first card in view, without scrolling it back", async ({ page }) => {
+    await page.goto(`${VAULT_BASE}/${SHELF}`);
+    await awaitVault(page, `${VAULT_BASE}/${SHELF}`);
+    const books = page.locator(`#track-${SHELF}`);
+    const right = page.getByRole("button", { name: "Scroll Books right" });
+    await right.focus();
+    await right.press("Enter");
+    await expect.poll(() => books.evaluate((el) => el.scrollLeft)).toBeGreaterThan(200);
+    await page.keyboard.press("Tab");
+    const focused = page.locator(`#track-${SHELF} a:focus`);
+    await expect(focused).toHaveCount(1);
+    await expect(focused).toBeInViewport({ ratio: 1 });
+    await page.waitForTimeout(300);
+    expect(await books.evaluate((el) => el.scrollLeft)).toBeGreaterThan(200);
+    await expect(focused).toBeInViewport({ ratio: 1 });
+  });
+
+  test("portraits and podcasts lift on hover like the books", async ({ page }) => {
+    await page.goto(VAULT_BASE);
+    await awaitVault(page);
+    for (const shelf of ["books", "people", "podcasts"]) {
+      const card = page.locator(`[data-shelf-track="${shelf}"] .vt-card`).first();
+      const object = card.locator(".vt-object");
+      const rest = await object.evaluate((el) => el.getBoundingClientRect().top);
+      await card.hover();
+      await expect.poll(() => object.evaluate((el) => el.getBoundingClientRect().top), shelf).toBeLessThan(rest - 2);
+      await page.mouse.move(0, 0);
+    }
+  });
+
+  test("a cover's space is reserved before it loads", async ({ page }) => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route(/\.webp(\?|$)/, async (route) => { await held; await route.continue(); });
+    await page.goto(VAULT_BASE, { waitUntil: "domcontentloaded" });
+    const covers = page.locator('[data-shelf-track="books"] .vt-object img');
+    await expect(covers.first()).toBeAttached();
+    const before = await covers.evaluateAll((images) => images.slice(0, 8).map((img) => {
+      const box = img.getBoundingClientRect();
+      return [Math.round(box.width), Math.round(box.height), (img as HTMLImageElement).complete] as const;
+    }));
+    release();
+    for (const [width, height] of before) {
+      expect(width).toBeGreaterThan(60);
+      expect(height).toBeGreaterThan(100);
+    }
+    await expect.poll(() => covers.first().evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    const after = await covers.evaluateAll((images) => images.slice(0, 8).map((img) => {
+      const box = img.getBoundingClientRect();
+      return [Math.round(box.width), Math.round(box.height)] as const;
+    }));
+    expect(after).toEqual(before.map(([width, height]) => [width, height]));
+  });
+
+  test("Back on a shelf page scrolls away with the page, clear of the titles", async ({ page }) => {
+    await page.goto(`${VAULT_BASE}/work`);
+    await awaitVault(page, `${VAULT_BASE}/work`);
+    const back = page.getByRole("link", { name: "Back", exact: true });
+    await page.locator(sel.sheet).evaluate((el) => { el.scrollTop = 600; });
+    await expect(back).not.toBeInViewport();
   });
 
   test("⌘K opens the palette on the Vault, and / does too", async ({ page }) => {

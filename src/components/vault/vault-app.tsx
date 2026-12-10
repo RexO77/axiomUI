@@ -50,12 +50,67 @@ const singleKeysSnapshot = () => memoryStore.getSnapshot().prefs.singleKeys;
 type VaultVisit = { top: number; rows: Map<string, number>; focus?: { shelf: string; href: string } };
 const visits = new Map<string, VaultVisit>();
 let visitNumber = 0;
-let poppedTo: string | null = null;
+const newVisitKey = () => `${performance.timeOrigin}-${++visitNumber}`;
+
+/*
+ * The page this document first loaded on, read when this module first runs: that is either the
+ * Vault page being loaded or, when a client navigation brings the Vault in, the page it left.
+ * A first Vault page that is not the landing page was reached from inside the site.
+ */
+const landing = typeof window === "undefined" ? null : window.location.pathname + window.location.search;
+let mountedBefore = false;
+
+/*
+ * Popstate can reach the sheet before the router renders the entry, and the sheet can still scroll
+ * (and record) in between. Copy the entry's visit now so the restore puts back what the entry held.
+ * The router's own listener renders the entry synchronously, and when the catalog loaded first it
+ * was added first: listen in the capture phase, which runs before it.
+ */
+type Popped = { path: string; visit?: VaultVisit };
+let popped: Popped | null = null;
+const copyVisit = (visit: VaultVisit | undefined) => visit && { ...visit, rows: new Map(visit.rows) };
 if (typeof window !== "undefined") {
   window.addEventListener("popstate", () => {
-    poppedTo = window.location.pathname;
-  });
+    popped = { path: window.location.pathname, visit: copyVisit(visits.get(window.history.state?.vaultVisit)) };
+  }, { capture: true });
 }
+
+/*
+ * The visit of the entry on screen. A push that keeps the pathname (the rail's Vault row on the
+ * Vault) changes no route, so that entry is first given its own visit when it scrolls or a card opens.
+ */
+function currentVisit(): VaultVisit {
+  // A Back out of the Vault can still scroll the sheet before it unmounts: leave that entry alone.
+  if (!window.location.pathname.startsWith(VAULT_BASE)) return { top: 0, rows: new Map() };
+  const state = window.history.state;
+  const known = visits.get(state?.vaultVisit);
+  if (known) return known;
+  const key = newVisitKey();
+  window.history.replaceState({ ...state, vaultVisit: key, vaultFrom: state?.vaultFrom ?? window.location.pathname }, "");
+  const visit: VaultVisit = { top: 0, rows: new Map() };
+  visits.set(key, visit);
+  return visit;
+}
+
+/** Put a popped entry's sheet, shelves and card back. Returns a cancel for the pending frame. */
+function restoreVisit(el: HTMLElement, saved: VaultVisit) {
+  const apply = () => {
+    el.scrollTop = saved.top;
+    el.querySelectorAll<HTMLElement>("[data-shelf-track]").forEach((row) => {
+      row.scrollTo({ left: saved.rows.get(row.dataset.shelfTrack!) ?? 0, behavior: "instant" });
+    });
+  };
+  apply();
+  // The router scrolls to the entry's fragment after layout. Put the place back once that settles, then the focus.
+  const frame = requestAnimationFrame(() => {
+    apply();
+    if (!saved.focus) return;
+    const selector = `[data-shelf="${CSS.escape(saved.focus.shelf)}"] a[href="${CSS.escape(saved.focus.href)}"]`;
+    el.querySelector<HTMLAnchorElement>(selector)?.focus({ preventScroll: true });
+  });
+  return () => cancelAnimationFrame(frame);
+}
+
 const isPlainClick = (event: MouseEvent) =>
   event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
@@ -64,9 +119,8 @@ function rememberShelfLink(event: MouseEvent<HTMLElement>) {
   if (!isPlainClick(event) || !(event.target instanceof Element)) return;
   const link = event.target.closest<HTMLAnchorElement>("a[href]");
   const shelf = link?.closest<HTMLElement>("[data-shelf]")?.dataset.shelf;
-  const visit = visits.get(window.history.state?.vaultVisit);
   const href = link?.getAttribute("href");
-  if (visit && shelf && href && link?.origin === window.location.origin) visit.focus = { shelf, href };
+  if (shelf && href && link?.origin === window.location.origin) currentVisit().focus = { shelf, href };
 }
 
 export function VaultApp({ children }: { children: ReactNode }) {
@@ -116,40 +170,55 @@ export function VaultApp({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     const el = sheet.current;
     if (!el) return;
-    const pop = poppedTo === pathname;
-    poppedTo = null;
     const state = window.history.state;
+    const known = visits.get(state?.vaultVisit);
+    // Next writes a fresh state for every push, so a new page whose entry already holds a visit was reached by Back or Forward.
+    const pop = popped?.path === pathname ? popped
+      : known && previousPage.current !== pathname ? { path: pathname, visit: copyVisit(known) } : null;
+    popped = null;
+    const firstMount = !mountedBefore;
+    mountedBefore = true;
     const pushed = !pop && previousPage.current !== pathname;
-    const key = !pushed && state?.vaultVisit && visits.has(state.vaultVisit) ? state.vaultVisit : `${performance.timeOrigin}-${++visitNumber}`;
-    if (key !== state?.vaultVisit) {
-      window.history.replaceState({ ...state, vaultVisit: key, vaultFrom: pushed ? previousPage.current : state?.vaultFrom }, "");
+    if (pushed || !visits.has(state?.vaultVisit)) {
+      // An entry reached from inside the site can go back to where it came from.
+      const arrived = firstMount && landing !== null && window.location.pathname + window.location.search !== landing;
+      const vaultFrom = pushed ? previousPage.current : state?.vaultFrom ?? (arrived ? landing : undefined);
+      const key = newVisitKey();
+      window.history.replaceState({ ...state, vaultVisit: key, vaultFrom }, "");
+      visits.set(key, { top: 0, rows: new Map() });
     }
     previousPage.current = pathname;
-    const visit: VaultVisit = visits.get(key) ?? { top: 0, rows: new Map() };
-    visits.set(key, visit);
-    if (pop) el.scrollTop = visit.top;
-    else if (!window.location.hash) el.scrollTop = 0;
-
-    const rememberSheet = () => { visit.top = el.scrollTop; };
-    el.addEventListener("scroll", rememberSheet, { passive: true });
-    const rows = el.querySelectorAll<HTMLElement>("[data-shelf-track]");
-    const cleanups = Array.from(rows, (row) => {
-      const shelf = row.dataset.shelfTrack!;
-      row.scrollTo({ left: pop ? visit.rows.get(shelf) ?? 0 : 0, behavior: "instant" });
-      const remember = () => { visit.rows.set(shelf, row.scrollLeft); };
-      row.addEventListener("scroll", remember, { passive: true });
-      return () => row.removeEventListener("scroll", remember);
-    });
-    let focusFrame: number | undefined;
-    if (pop && visit.focus) {
-      const selector = `[data-shelf="${CSS.escape(visit.focus.shelf)}"] a[href="${CSS.escape(visit.focus.href)}"]`;
-      // The router handles fragment focus after layout. Restore the shelf card once that settles.
-      focusFrame = requestAnimationFrame(() => el.querySelector<HTMLAnchorElement>(selector)?.focus({ preventScroll: true }));
+    let cancelRestore: (() => void) | undefined;
+    if (pop?.visit) cancelRestore = restoreVisit(el, pop.visit);
+    else {
+      if (!window.location.hash) el.scrollTop = 0;
+      el.querySelectorAll<HTMLElement>("[data-shelf-track]").forEach((row) => row.scrollTo({ left: 0, behavior: "instant" }));
+      // A fragment was scrolled to before anything listened (on load, by the browser): record where it left the sheet.
+      currentVisit().top = el.scrollTop;
     }
+
+    const rememberSheet = () => { currentVisit().top = el.scrollTop; };
+    // Shelves scroll on their own; the event does not bubble, so listen in the capture phase.
+    const rememberRow = (event: Event) => {
+      const row = event.target as HTMLElement;
+      if (row !== el && row.dataset?.shelfTrack) currentVisit().rows.set(row.dataset.shelfTrack, row.scrollLeft);
+    };
+    // Back and Forward between two entries of this same page change no route: restore here.
+    const onSamePagePop = () => {
+      if (popped?.path !== pathname) return;
+      const saved = popped.visit;
+      popped = null;
+      cancelRestore?.();
+      cancelRestore = saved ? restoreVisit(el, saved) : undefined;
+    };
+    el.addEventListener("scroll", rememberSheet, { passive: true });
+    el.addEventListener("scroll", rememberRow, { passive: true, capture: true });
+    window.addEventListener("popstate", onSamePagePop);
     return () => {
-      if (focusFrame !== undefined) cancelAnimationFrame(focusFrame);
+      cancelRestore?.();
       el.removeEventListener("scroll", rememberSheet);
-      cleanups.forEach((cleanup) => cleanup());
+      el.removeEventListener("scroll", rememberRow, { capture: true });
+      window.removeEventListener("popstate", onSamePagePop);
     };
   }, [pathname]);
 
