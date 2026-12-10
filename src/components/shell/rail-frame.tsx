@@ -4,7 +4,7 @@
 /*
  * The rail's frame, shared by the catalog and the Vault. The brand row and
  * the bottom rows are global; the middle region belongs to the section:
- * the strip and the sidebar list on the catalog, the shelves on the Vault.
+ * the strip and the sidebar list on the catalog, the same rule navigation on the Vault.
  *
  * `covered`: one of the frame's modals is open. The rail stays inert under it
  * even when the layout changes underneath (a phone widened past the
@@ -22,7 +22,7 @@ import type { ShellView } from "@/lib/navigation/routes";
 import { siteConfig } from "@/lib/site";
 
 import { InstallRow } from "./install-row";
-import { RailVaultRow } from "./rail-vault-row";
+import { VaultLink } from "./vault-link";
 import { useRailToggle } from "./rail-toggle";
 import type { InputOrigin, PeekHandle } from "./shell-context";
 import { ThemeRow } from "./theme-row";
@@ -46,16 +46,15 @@ export type RailFrameProps = {
   homeHref: string;
   homeCurrent: boolean;
   onHome: (origin: InputOrigin) => void;
-  /** The Vault row: current on the Vault. Without `onVault` a plain click is left to whoever listens for `data-vault-link`. */
-  vaultCurrent: false | "page" | "true";
-  onVault?: (event: MouseEvent<HTMLAnchorElement>) => void;
+  vaultPath?: string;
+  onVault?: (href: string) => void;
   /** The middle region, given whether the rail is open. */
   middle: (open: boolean) => ReactNode;
 };
 
 export function RailFrame({
   label, covered = false, phone, view, singleKeys, inputOrigin, sheet, peek,
-  homeHref, homeCurrent, onHome, vaultCurrent, onVault, middle,
+  homeHref, homeCurrent, onHome, vaultPath, onVault, middle,
 }: RailFrameProps) {
   const nav = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -80,8 +79,9 @@ export function RailFrame({
       </div>
       {middle(open)}
       <div className="rail-bottom">
-        <RailVaultRow expanded={open} current={vaultCurrent}
-          onClick={onVault ? (event) => { if (isPlainClick(event)) onVault(event); } : undefined} />
+        <Tooltip content="Vault" disabled={open} className="w-full">
+          <VaultLink pathname={vaultPath} onNavigate={onVault} />
+        </Tooltip>
         <Tooltip content={<>Expand sidebar{singleKeys ? <> <Kbd>[</Kbd></> : null}</>} disabled={open} className="w-full">
           <button ref={toggle} type="button" className="rail-button" aria-label={open ? "Collapse sidebar" : "Expand sidebar"}
             onClick={(event) => change(event.detail === 0 || inputOrigin() === "keyboard")}>

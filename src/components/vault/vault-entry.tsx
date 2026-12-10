@@ -26,6 +26,7 @@ import {
   booksBy,
   entryHref,
   entryKindLabel,
+  entryShelfId,
   mediaBy,
   nameOf,
   personHref,
@@ -34,6 +35,8 @@ import {
   worksOf,
 } from "@/lib/vault";
 import { routes } from "@/lib/navigation/routes";
+import { VaultBack } from "./vault-back";
+import { PersonWebsite } from "./person-website";
 
 const accessLabel = (entry: VaultEntry) => (entry.access === "paid" ? "Paid" : entry.access === "free" ? "Free" : null);
 const joinMeta = (parts: readonly (string | number | null | undefined)[]) => parts.filter((part) => part !== null && part !== undefined && part !== "").join(" · ");
@@ -161,6 +164,7 @@ function PersonPage({ person }: { person: VaultPerson }) {
   return (
     <>
       <Header entry={person} meta={person.role} />
+      <PersonWebsite person={person} />
       {works.length ? (
         <Block title="Work">
           <WorkRows works={works} />
@@ -185,7 +189,7 @@ function PersonPage({ person }: { person: VaultPerson }) {
         </Block>
       ) : null}
       <RuleRows entry={person} />
-      <Links links={person.links} />
+      {person.links.length > 1 && <Links links={person.links.slice(1)} />}
     </>
   );
 }
@@ -228,6 +232,7 @@ export function VaultEntryPage({ entry }: { entry: VaultEntry }) {
   else if (entry.kind === "media") body = <MediaPage show={entry} />;
   return (
     <article className="vt-page" data-kind={entry.kind}>
+      <VaultBack shelf={entryShelfId(entry)} />
       {body}
     </article>
   );

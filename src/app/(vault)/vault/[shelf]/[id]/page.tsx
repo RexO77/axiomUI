@@ -2,9 +2,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { VaultBar } from "@/components/vault/vault-shelf";
 import { VaultEntryPage } from "@/components/vault/vault-entry";
-import { entryById, entryShelfId, pagedEntries, shelfById, shelfHref } from "@/lib/vault";
+import { entryById, entryShelfId, pagedEntries } from "@/lib/vault";
 import { vaultEntryJsonLd, vaultEntryMetadata } from "@/lib/vault-seo";
 
 type Props = { params: Promise<{ shelf: string; id: string }> };
@@ -31,12 +30,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function VaultEntryRoute({ params }: Props) {
   const { shelf: shelfId, id } = await params;
   const entry = resolve(shelfId, id);
-  const shelf = shelfById(shelfId);
-  if (!entry || !shelf) notFound();
+  if (!entry) notFound();
   return (
     <div className="vt">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(vaultEntryJsonLd(entry)) }} />
-      <VaultBar trail={[{ label: shelf.title, href: shelfHref(shelf) }]} current={entry.title} />
       <VaultEntryPage entry={entry} />
     </div>
   );

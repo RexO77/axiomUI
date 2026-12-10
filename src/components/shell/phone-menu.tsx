@@ -10,12 +10,14 @@ import { railCategories, railCategoryOf, railOrder } from "@/data/taxonomy";
 import type { CatalogRoutes } from "@/lib/navigation/routes";
 import type { ModalSession } from "./modal";
 import { PhoneSheet } from "./phone-sheet";
-import { PhoneVaultRow } from "./phone-vault-row";
+import { VaultLink } from "./vault-link";
 
 type PhoneMenuProps = {
   session: Pick<ModalSession, "isOpen" | "returnTo">;
   routes: CatalogRoutes;
   ruleId: string | null;
+  vaultPath?: string;
+  onVault?: (href: string) => void;
   onRule: (id: string) => void;
   onHome: (category: string | null, origin: "pointer" | "keyboard") => void;
   onClose: () => void;
@@ -24,7 +26,7 @@ type PhoneMenuProps = {
 };
 
 /** The jump sheet shares the rail's full rule list, filters and settings. */
-export function PhoneMenu({ session, routes, ruleId, onRule, onHome, onClose, children, foot }: PhoneMenuProps) {
+export function PhoneMenu({ session, routes, ruleId, vaultPath, onVault, onRule, onHome, onClose, children, foot }: PhoneMenuProps) {
   const [browse, setBrowse] = useState(false);
   const wall = useWall();
   const filtered = Boolean(wall.q.trim() || wall.collection);
@@ -42,10 +44,10 @@ export function PhoneMenu({ session, routes, ruleId, onRule, onHome, onClose, ch
   }
 
   return (
-    <PhoneSheet session={session} label="Rules menu" onClose={onClose}>
+    <PhoneSheet session={session} label={vaultPath ? "Vault menu" : "Rules menu"} onClose={onClose}>
       <nav aria-label="Jump to">
         <a href={routes.galleryHref({ show: wall.show })} className="phone-jump"
-          aria-current={!ruleId && !filtered ? "page" : undefined} onClick={(event) => jump(event, null)}>
+          aria-current={!vaultPath && !ruleId && !filtered ? "page" : undefined} onClick={(event) => jump(event, null)}>
           <LayoutGrid aria-hidden="true" />
           <span>All rules</span>
           <span className="phone-jump-count">{railOrder.length}</span>
@@ -62,7 +64,7 @@ export function PhoneMenu({ session, routes, ruleId, onRule, onHome, onClose, ch
           </a>
         ))}
         <div className="phone-menu-divider" />
-        <PhoneVaultRow />
+        <VaultLink phone pathname={vaultPath} onNavigate={onVault} />
       </nav>
       <div className="phone-menu-divider" />
       <button type="button" className="phone-browse" aria-expanded={browse} onClick={() => setBrowse(!browse)}>
